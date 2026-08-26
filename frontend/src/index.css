@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+ï»¿@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
 
 :root {
   --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -402,7 +402,7 @@ body {
 .tooth {
   position: relative;
   width: 40px;
-  height: 55px; /* Proporção do SVG/Imagem original */
+  height: 55px; /* Proporï¿½ï¿½o do SVG/Imagem original */
 }
 
 .tooth-paint {
@@ -413,7 +413,7 @@ body {
   /* Usa a silhueta preto e branco para recortar a cor */
   /* -webkit-mask-image: url('/odontogram/11-fundo.png'); -> Definido inline no componente */
   
-  /* Força o navegador a ler imagens sem transparência (Preto e Branco) */
+  /* Forï¿½a o navegador a ler imagens sem transparï¿½ncia (Preto e Branco) */
   -webkit-mask-type: luminance;
   mask-type: luminance;
   mask-mode: luminance;

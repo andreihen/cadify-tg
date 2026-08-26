@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { Settings, Clock, Save, AlertCircle, CheckCircle, Calendar, ChevronLeft, ChevronRight, Trash2, Download, RefreshCw, Pencil, Check, X, ChevronDown, ChevronUp, User, Lock } from 'lucide-react';
+import { Settings, Save, AlertCircle, CheckCircle, Calendar, ChevronLeft, ChevronRight, Trash2, Download, RefreshCw, Pencil, Check, X, ChevronDown, ChevronUp, User, Lock } from 'lucide-react';
 
 interface DiaExcecao {
   id: number;
@@ -474,11 +474,6 @@ const Configuracoes: React.FC = () => {
                   const exc = exceptions.find(e => e.data === dateStr);
                   const weekday = date.getDay();
                   const isDefaultWorking = weekday !== 0 && weekday !== 6;
-
-                  let isWorking = isDefaultWorking;
-                  if (exc) {
-                    isWorking = exc.trabalha;
-                  }
 
                   // Determine colors/classes
                   let cellBg = 'rgba(255, 255, 255, 0.02)';

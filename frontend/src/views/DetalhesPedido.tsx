@@ -31,7 +31,7 @@ interface Pedido {
   tipo_servico: string;
   cor: string;
   sexo: 'M' | 'F';
-  status: 'PENDENTE' | 'INICIADO' | 'RETRABALHO_OPERADOR' | 'RETRABALHO_CLIENTE' | 'EM_APROVACAO' | 'FINALIZADO';
+  status: 'PENDENTE' | 'INICIADO' | 'RETRABALHO_OPERADOR' | 'RETRABALHO_CLIENTE' | 'EM_APROVACAO' | 'FINALIZADO' | 'CANCELADO';
   data_criacao: string;
   data_conclusao: string | null;
   prazo_original: string | null;
@@ -717,6 +717,7 @@ const DetalhesPedido: React.FC = () => {
                       if (Array.isArray(p)) {
                         return p.map((i: any) => typeof i === 'object' ? `${i.marcaModelo || ''} ${i.dentes ? `(Dentes: ${i.dentes})` : ''}`.trim() : String(i)).join('; ');
                       }
+                      return match;
                     } catch (e) { return match; }
                   });
                 }

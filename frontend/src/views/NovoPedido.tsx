@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
-import { ArrowLeft, Upload, Trash, AlertCircle, FilePlus, Plus, Eye, EyeOff, Sparkles, RotateCcw, Save } from 'lucide-react';
+import { ArrowLeft, Upload, Trash, AlertCircle, FilePlus, Plus, Eye, EyeOff, Save } from 'lucide-react';
 
 
 interface ServicoDB {
@@ -25,7 +25,6 @@ const NovoPedido: React.FC = () => {
   const [tipoServico, setTipoServico] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [urgente, setUrgente] = useState(false);
-  const [urgenteHover, setUrgenteHover] = useState(false);
   const [config, setConfig] = useState<{ inicio_expediente: string, fim_expediente: string, prazo_urgencia: number } | null>(null);
   const [estimatedDeadline, setEstimatedDeadline] = useState<Date | null>(null);
   const [componentesImplante, setComponentesImplante] = useState<{ dentes: number[], marcaModelo: string }[]>([{ dentes: [], marcaModelo: '' }]);
@@ -309,14 +308,12 @@ const NovoPedido: React.FC = () => {
       setElementsMap(newMap);
     }
   };
-  const hasAssignedServices = Object.keys(elementsMap).length > 0;
 
 
   const displayedUpperTeeth = showCisos ? upperTeeth : upperTeeth.filter(t => t !== 18 && t !== 28);
   const displayedLowerTeeth = showCisos ? lowerTeeth : lowerTeeth.filter(t => t !== 48 && t !== 38);
 
   const anteriorTeeth = [13, 12, 11, 21, 22, 23, 43, 42, 41, 31, 32, 33];
-  const posteriorTeeth = [18, 17, 16, 15, 14, 24, 25, 26, 27, 28, 48, 47, 46, 45, 44, 34, 35, 36, 37, 38].filter(t => showCisos || ![18, 28, 38, 48].includes(t));
 
   const upperFront6 = [13, 12, 11, 21, 22, 23];
   const lowerFront6 = [43, 42, 41, 31, 32, 33];
@@ -402,7 +399,6 @@ const NovoPedido: React.FC = () => {
 
     const currentServices = elementsMap[num] || [];
     const newMap = { ...elementsMap };
-    const isImplant = isImplantService(tipoServico);
 
     // Se o dente já tem o serviço selecionado no pincel
     if (currentServices.includes(tipoServico)) {
@@ -470,34 +466,6 @@ const NovoPedido: React.FC = () => {
     setElementsMap(newMap);
   };
 
-  const toggleArch = (archTeeth: number[]) => {
-    if (!tipoServico) {
-      setError('Selecione primeiro o serviço ativo na Ferramenta Pincel.');
-      setTimeout(() => setError(null), 3500);
-      return;
-    }
-
-    const newMap = { ...elementsMap };
-    const allHaveService = archTeeth.every(num => (newMap[num] || []).includes(tipoServico));
-
-    if (allHaveService) {
-      archTeeth.forEach(num => {
-        const current = newMap[num] || [];
-        const filtered = current.filter(s => s !== tipoServico);
-        if (filtered.length === 0) delete newMap[num];
-        else newMap[num] = filtered;
-      });
-    } else {
-      archTeeth.forEach(num => {
-        const current = newMap[num] || [];
-        if (!current.includes(tipoServico)) {
-          newMap[num] = [...current, tipoServico];
-        }
-      });
-    }
-    setElementsMap(newMap);
-  };
-
   const isImplantService = (serviceName: string) => {
     const servObj = servicosDB.find(s => s.nome === serviceName);
     if (servObj && typeof servObj.requer_implante === 'boolean') {
@@ -537,24 +505,6 @@ const NovoPedido: React.FC = () => {
     });
   }, [elementsMap]);
 
-  const toggleImplantRequirement = (tooth: number) => {
-    setImplantTeethSemComponente(prev => {
-      const exists = prev.includes(tooth);
-      if (exists) {
-        return prev.filter(t => t !== tooth);
-      } else {
-        // Remove from all components
-        setComponentesImplante(compPrev => 
-          compPrev.map(c => ({
-            ...c,
-            dentes: c.dentes.filter(t => t !== tooth)
-          }))
-        );
-        return [...prev, tooth];
-      }
-    });
-  };
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const selectedFiles = Array.from(e.target.files);
@@ -579,7 +529,7 @@ const NovoPedido: React.FC = () => {
 
     if (!isSelectedHere && !isExcluded) {
       // Estado 1: Selecionado neste componente
-      novos.forEach((c, i) => {
+      novos.forEach(c => {
         c.dentes = c.dentes.filter(t => t !== tooth);
       });
       setImplantTeethSemComponente(prev => prev.filter(t => t !== tooth));
@@ -1277,7 +1227,7 @@ const NovoPedido: React.FC = () => {
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
-                justify: 'center',
+                justifyContent: 'center',
                 padding: '12px 24px',
                 background: 'rgba(0, 242, 254, 0.05)',
                 border: '1px solid rgba(0, 242, 254, 0.25)',

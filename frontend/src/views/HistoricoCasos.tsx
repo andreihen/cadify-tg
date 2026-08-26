@@ -11,7 +11,7 @@ interface Pedido {
   operador_nome: string | null;
   tipo_servico: string;
   cor: string;
-  status: 'PENDENTE' | 'INICIADO' | 'RETRABALHO_OPERADOR' | 'RETRABALHO_CLIENTE' | 'EM_APROVACAO' | 'FINALIZADO';
+  status: 'PENDENTE' | 'INICIADO' | 'RETRABALHO_OPERADOR' | 'RETRABALHO_CLIENTE' | 'EM_APROVACAO' | 'FINALIZADO' | 'CANCELADO';
   urgente?: boolean;
   data_criacao: string;
   prazo_original: string | null;
@@ -625,7 +625,7 @@ const HistoricoCasos: React.FC = () => {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                           <span style={{ color: 'var(--text-muted)' }}>Dentes:</span>
                           {comp.dentes && comp.dentes.length > 0 ? (
-                            comp.dentes.map(t => (
+                            comp.dentes.map((t: string | number) => (
                               <span key={t} style={{
                                 padding: '1px 5px',
                                 background: 'rgba(0, 242, 254, 0.15)',
