@@ -2,11 +2,6 @@
   "buildCommand": "cd frontend && npm run build",
   "outputDirectory": "frontend/dist",
   "installCommand": "npm install --prefix frontend && pip install -r src/requirements.txt",
-  "functions": {
-    "src/api/index.py": {
-      "runtime": "python3.12"
-    }
-  },
   "routes": [
     {
       "src": "/api/(.*)",
