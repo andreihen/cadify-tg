@@ -1,7 +1,8 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LayoutDashboard, FilePlus, Users, LogOut, Activity, Database, Settings } from 'lucide-react';
+import { LayoutDashboard, FilePlus, Users, LogOut, Database, Settings } from 'lucide-react';
+import Brand from './Brand';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -19,12 +20,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       label: 'Painel Principal',
       path: '/dashboard',
       icon: <LayoutDashboard size={20} />,
-      roles: ['DENTISTA', 'OPERADOR', 'GESTOR', 'ADMIN'],
-    },
-    {
-      label: 'Todos os Casos',
-      path: '/casos',
-      icon: <Database size={20} />,
       roles: ['DENTISTA', 'OPERADOR', 'GESTOR', 'ADMIN'],
     },
     {
@@ -61,11 +56,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   return (
     <div className="app-container">
       <aside className="sidebar">
-        <div>
-          <div className="sidebar-logo">
-            <Activity size={26} color="var(--primary-cyan)" />
-            <span>Cadify</span>
-          </div>
+        <div className="sidebar-main">
+          <Brand compact className="sidebar-logo" />
 
           <nav>
             <ul className="sidebar-menu">
@@ -121,7 +113,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             }}
           >
             <LogOut size={20} />
-            <span>Sair da Conta</span>
+            <span>Sair</span>
           </button>
         </div>
       </aside>

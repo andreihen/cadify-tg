@@ -10,12 +10,11 @@ import NovoPedido from './views/NovoPedido';
 import DetalhesPedido from './views/DetalhesPedido';
 import Usuarios from './views/Usuarios';
 import Servicos from './views/Servicos';
-import HistoricoCasos from './views/HistoricoCasos';
 import Configuracoes from './views/Configuracoes';
 
 // Protected Route Guard
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
+const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: string[] }> = ({ children, roles }) => {
+  const { isAuthenticated, loading, user } = useAuth();
 
   if (loading) {
     return (
@@ -34,6 +33,10 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (roles && user && !roles.includes(user.role)) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <Layout>{children}</Layout>;
@@ -79,7 +82,7 @@ function App() {
         <Route
           path="/pedidos/novo"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={['DENTISTA']}>
               <NovoPedido />
             </ProtectedRoute>
           }
@@ -88,7 +91,7 @@ function App() {
         <Route
           path="/pedidos/:id/editar"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={['DENTISTA', 'GESTOR', 'ADMIN']}>
               <NovoPedido />
             </ProtectedRoute>
           }
@@ -107,7 +110,7 @@ function App() {
         <Route
           path="/usuarios"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={['GESTOR', 'ADMIN']}>
               <Usuarios />
             </ProtectedRoute>
           }
@@ -116,7 +119,7 @@ function App() {
         <Route
           path="/servicos"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={['GESTOR', 'ADMIN']}>
               <Servicos />
             </ProtectedRoute>
           }
@@ -124,11 +127,7 @@ function App() {
 
         <Route
           path="/casos"
-          element={
-            <ProtectedRoute>
-              <HistoricoCasos />
-            </ProtectedRoute>
-          }
+          element={<Navigate to="/dashboard" replace />}
         />
 
         <Route

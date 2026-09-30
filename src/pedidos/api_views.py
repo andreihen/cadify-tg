@@ -5,9 +5,53 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.db import transaction
 from django.db.models import Q
+from django.conf import settings
+from pathlib import Path
 import json
 from .models import Pedido, Usuario, Anexo, Historico_Pedidos, Configuracao, DiaExcecao, Servico
 from .serializers import PedidoSerializer, UsuarioSerializer, HistoricoPedidoSerializer, ConfiguracaoSerializer, DiaExcecaoSerializer, ServicoSerializer
+
+GESTOR_ROLES = {'GESTOR', 'ADMIN'}
+EDITABLE_STATUSES = {'PENDENTE', 'RETRABALHO_CLIENTE'}
+CLINICAL_FILE_EXTENSIONS = {'.stl', '.ply', '.obj', '.zip', '.pdf', '.jpg', '.jpeg', '.png'}
+DELIVERABLE_FILE_EXTENSIONS = {'.stl', '.ply', '.obj', '.zip', '.pdf'}
+
+
+def is_gestor(user):
+    return user.is_superuser or user.role in GESTOR_ROLES
+
+
+def is_owner(pedido, user):
+    return pedido.dentista_id == user.id
+
+
+def is_assigned_operator(pedido, user):
+    return user.role == 'OPERADOR' and pedido.operador_id == user.id
+
+
+def forbidden(message):
+    return Response({'error': message}, status=status.HTTP_403_FORBIDDEN)
+
+
+def invalid_transition(pedido, allowed_statuses):
+    if pedido.status not in allowed_statuses:
+        allowed = ', '.join(sorted(allowed_statuses))
+        return Response(
+            {'error': f'Ação incompatível com o status atual ({pedido.status}). Status aceitos: {allowed}.'},
+            status=status.HTTP_409_CONFLICT,
+        )
+    return None
+
+
+def validate_uploaded_file(uploaded_file, allowed_extensions):
+    extension = Path(uploaded_file.name).suffix.lower()
+    if extension not in allowed_extensions:
+        accepted = ', '.join(sorted(allowed_extensions))
+        return f'Formato de arquivo não permitido. Formatos aceitos: {accepted}.'
+    if uploaded_file.size > settings.MAX_UPLOAD_SIZE:
+        max_mb = settings.MAX_UPLOAD_SIZE // (1024 * 1024)
+        return f'O arquivo excede o limite de {max_mb} MB.'
+    return None
 
 def format_friendly_value(field, value):
     if value is None or str(value).strip() in ['', '{}', '[]', 'None']:
@@ -110,7 +154,7 @@ def check_concurrency(pedido, request):
     client_updated_at = request.data.get('updated_at')
     if client_updated_at:
         client_time = parse_datetime(client_updated_at)
-        if client_time and pedido.updated_at.replace(microsecond=0) > client_time.replace(microsecond=0):
+        if client_time and pedido.updated_at > client_time:
             return False
     return True
 
@@ -127,7 +171,7 @@ def registrar_historico(pedido, usuario, status_anterior, status_novo, motivo=No
 def calcular_prazo_horas_uteis(start_dt, hours_to_add, inicio_h, fim_h):
     from datetime import timedelta
     
-    current_dt = start_dt
+    current_dt = timezone.localtime(start_dt) if timezone.is_aware(start_dt) else timezone.make_aware(start_dt)
     
     def is_working_day(dt):
         from .models import DiaExcecao
@@ -185,15 +229,18 @@ class PedidoViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role == 'GESTOR' or user.is_superuser:
+        if is_gestor(user):
             return Pedido.objects.all().order_by('-urgente', '-data_criacao')
         elif user.role == 'OPERADOR':
-            return Pedido.objects.filter(Q(operador=user) | Q(status='PENDENTE')).order_by('-urgente', '-data_criacao')
+            return Pedido.objects.filter(operador=user).order_by('-urgente', '-data_criacao')
         else: # DENTISTA
             return Pedido.objects.filter(dentista=user).order_by('-urgente', '-data_criacao')
 
     @transaction.atomic
     def perform_create(self, serializer):
+        if self.request.user.role != 'DENTISTA':
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Apenas dentistas podem cadastrar pedidos.')
         config = Configuracao.get_solo()
         inicio_h = config.inicio_expediente
         fim_h = config.fim_expediente
@@ -240,6 +287,9 @@ class PedidoViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def perform_update(self, serializer):
         pedido = self.get_object()
+        if not (is_owner(pedido, self.request.user) or is_gestor(self.request.user)):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Apenas o dentista responsável ou um gestor pode editar o pedido.')
         if not check_concurrency(pedido, self.request):
             from rest_framework.exceptions import APIException
             from rest_framework import status
@@ -248,7 +298,7 @@ class PedidoViewSet(viewsets.ModelViewSet):
                 default_detail = 'Este caso foi modificado por outro usuário.'
             raise ConcurrencyConflict()
 
-        if pedido.status not in ['PENDENTE', 'RETRABALHO_CLIENTE']:
+        if pedido.status not in EDITABLE_STATUSES:
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Apenas casos em status Pendente ou Retrabalho ao Cliente podem ser alterados.")
 
@@ -334,27 +384,58 @@ class PedidoViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def atribuir_operador(self, request, pk=None):
         pedido = self.get_object()
+        if not is_gestor(request.user):
+            return forbidden('Apenas gestores podem atribuir operadores.')
+        transition_error = invalid_transition(
+            pedido,
+            {'PENDENTE', 'INICIADO', 'RETRABALHO_OPERADOR', 'RETRABALHO_CLIENTE', 'EM_APROVACAO'},
+        )
+        if transition_error:
+            return transition_error
         if not check_concurrency(pedido, request):
             return Response({'error': 'Este caso foi modificado desde a sua última leitura.'}, status=status.HTTP_409_CONFLICT)
             
         operador_id = request.data.get('operador_id')
         if not operador_id:
              return Response({'error': 'Operador não informado.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            if isinstance(operador_id, (list, dict, bool)):
+                raise TypeError
+            operador_id = int(operador_id)
+        except (TypeError, ValueError):
+            return Response({'error': 'O identificador do operador deve ser um número inteiro.'}, status=status.HTTP_400_BAD_REQUEST)
         
-        operador = Usuario.objects.filter(id=operador_id).first()
+        operador = Usuario.objects.filter(
+            id=operador_id,
+            role='OPERADOR',
+            is_active=True,
+            esta_arquivado=False,
+        ).first()
+        if not operador:
+            return Response({'error': 'Operador ativo não encontrado.'}, status=status.HTTP_400_BAD_REQUEST)
         status_anterior = pedido.status
         pedido.operador = operador
-        # Only change status if it was not already initiated
-        if pedido.status == 'PENDENTE':
-            pedido.status = 'PENDENTE' # Keep it pending but with an operator assigned
         pedido.save()
-        registrar_historico(pedido, request.user, status_anterior, 'PENDENTE')
-        return Response({'status': 'Atribuído ao operador'})
+        registrar_historico(
+            pedido,
+            request.user,
+            status_anterior,
+            pedido.status,
+            detalhes_alteracao=f'Operador atribuído: {operador.first_name or operador.username}.',
+        )
+        return Response({'status': 'Atribuído ao operador', 'updated_at': pedido.updated_at})
 
     @action(detail=True, methods=['post'])
     @transaction.atomic
     def iniciar_producao(self, request, pk=None):
         pedido = self.get_object()
+        if not (is_assigned_operator(pedido, request.user) or is_gestor(request.user)):
+            return forbidden('Apenas o operador atribuído ou um gestor pode iniciar a produção.')
+        if not pedido.operador:
+            return Response({'error': 'Atribua um operador antes de iniciar a produção.'}, status=status.HTTP_400_BAD_REQUEST)
+        transition_error = invalid_transition(pedido, {'PENDENTE', 'RETRABALHO_OPERADOR'})
+        if transition_error:
+            return transition_error
         if not check_concurrency(pedido, request):
             return Response({'error': 'Este caso foi modificado desde a sua última leitura.'}, status=status.HTTP_409_CONFLICT)
             
@@ -362,18 +443,32 @@ class PedidoViewSet(viewsets.ModelViewSet):
         pedido.status = 'INICIADO'
         pedido.save()
         registrar_historico(pedido, request.user, status_anterior, 'INICIADO')
-        return Response({'status': 'Produção iniciada'})
+        return Response({
+            'status': 'Produção iniciada',
+            'id': pedido.id,
+            'novo_status': pedido.status,
+            'operador_nome': pedido.operador.first_name or pedido.operador.username if pedido.operador else None,
+            'updated_at': pedido.updated_at
+        })
 
     @action(detail=True, methods=['post'])
     @transaction.atomic
     def finalizar_caso(self, request, pk=None):
         pedido = self.get_object()
+        if not (is_assigned_operator(pedido, request.user) or is_gestor(request.user)):
+            return forbidden('Apenas o operador atribuído ou um gestor pode entregar o caso.')
+        transition_error = invalid_transition(pedido, {'INICIADO', 'RETRABALHO_OPERADOR'})
+        if transition_error:
+            return transition_error
         if not check_concurrency(pedido, request):
             return Response({'error': 'Este caso foi modificado.'}, status=status.HTTP_409_CONFLICT)
             
         arquivo = request.FILES.get('arquivo_entregavel')
         if not arquivo:
             return Response({'error': 'Arquivo entregável é obrigatório.'}, status=status.HTTP_400_BAD_REQUEST)
+        file_error = validate_uploaded_file(arquivo, DELIVERABLE_FILE_EXTENSIONS)
+        if file_error:
+            return Response({'error': file_error}, status=status.HTTP_400_BAD_REQUEST)
         
         status_anterior = pedido.status
         pedido.arquivo_entregavel = arquivo
@@ -387,6 +482,11 @@ class PedidoViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def solicitar_retrabalho(self, request, pk=None):
         pedido = self.get_object()
+        if not (is_owner(pedido, request.user) or is_gestor(request.user)):
+            return forbidden('Apenas o dentista responsável ou um gestor pode solicitar ajuste ao operador.')
+        transition_error = invalid_transition(pedido, {'EM_APROVACAO'})
+        if transition_error:
+            return transition_error
         if not check_concurrency(pedido, request):
             return Response({'error': 'Este caso foi modificado.'}, status=status.HTTP_409_CONFLICT)
             
@@ -404,6 +504,11 @@ class PedidoViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def solicitar_retrabalho_cliente(self, request, pk=None):
         pedido = self.get_object()
+        if not (is_assigned_operator(pedido, request.user) or is_gestor(request.user)):
+            return forbidden('Apenas o operador atribuído ou um gestor pode solicitar correção ao cliente.')
+        transition_error = invalid_transition(pedido, {'PENDENTE', 'INICIADO', 'RETRABALHO_OPERADOR'})
+        if transition_error:
+            return transition_error
         if not check_concurrency(pedido, request):
             return Response({'error': 'Este caso foi modificado.'}, status=status.HTTP_409_CONFLICT)
             
@@ -421,6 +526,11 @@ class PedidoViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def aprovar_caso(self, request, pk=None):
         pedido = self.get_object()
+        if not (is_owner(pedido, request.user) or is_gestor(request.user)):
+            return forbidden('Apenas o dentista responsável ou um gestor pode aprovar o caso.')
+        transition_error = invalid_transition(pedido, {'EM_APROVACAO'})
+        if transition_error:
+            return transition_error
         if not check_concurrency(pedido, request):
             return Response({'error': 'Este caso foi modificado.'}, status=status.HTTP_409_CONFLICT)
             
@@ -433,16 +543,33 @@ class PedidoViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def upload_anexo(self, request, pk=None):
         pedido = self.get_object()
+        if not (is_owner(pedido, request.user) or is_gestor(request.user)):
+            return forbidden('Apenas o dentista responsável ou um gestor pode anexar arquivos clínicos.')
+        transition_error = invalid_transition(pedido, EDITABLE_STATUSES)
+        if transition_error:
+            return transition_error
         arquivo = request.FILES.get('arquivo')
         descricao = request.data.get('descricao', 'Arquivo STL')
         if not arquivo:
             return Response({'error': 'Nenhum arquivo enviado.'}, status=status.HTTP_400_BAD_REQUEST)
+        file_error = validate_uploaded_file(arquivo, CLINICAL_FILE_EXTENSIONS)
+        if file_error:
+            return Response({'error': file_error}, status=status.HTTP_400_BAD_REQUEST)
         anexo = Anexo.objects.create(pedido=pedido, arquivo=arquivo, descricao=descricao)
+        registrar_historico(
+            pedido,
+            request.user,
+            pedido.status,
+            pedido.status,
+            detalhes_alteracao=f'Anexo clínico incluído: {arquivo.name}.',
+        )
         return Response({'status': 'Anexo enviado', 'id': anexo.id})
 
     @action(detail=True, methods=['post'])
     def remover_anexo(self, request, pk=None):
         pedido = self.get_object()
+        if not (is_owner(pedido, request.user) or is_gestor(request.user)):
+            return forbidden('Apenas o dentista responsável ou um gestor pode remover anexos clínicos.')
         anexo_id = request.data.get('anexo_id')
         if not anexo_id:
             return Response({'error': 'ID do anexo não informado.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -450,10 +577,19 @@ class PedidoViewSet(viewsets.ModelViewSet):
         if not anexo:
             return Response({'error': 'Anexo não encontrado.'}, status=status.HTTP_404_NOT_FOUND)
         
-        if pedido.status not in ['PENDENTE', 'RETRABALHO_CLIENTE']:
+        if pedido.status not in EDITABLE_STATUSES:
             return Response({'error': 'Não é permitido alterar anexos de casos em andamento.'}, status=status.HTTP_403_FORBIDDEN)
             
+        nome_arquivo = Path(anexo.arquivo.name).name
+        anexo.arquivo.delete(save=False)
         anexo.delete()
+        registrar_historico(
+            pedido,
+            request.user,
+            pedido.status,
+            pedido.status,
+            detalhes_alteracao=f'Anexo clínico removido: {nome_arquivo}.',
+        )
         return Response({'status': 'Anexo removido'})
 
 
@@ -461,6 +597,11 @@ class PedidoViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def alternar_urgencia(self, request, pk=None):
         pedido = self.get_object()
+        if not (is_owner(pedido, request.user) or is_gestor(request.user)):
+            return forbidden('Apenas o dentista responsável ou um gestor pode alterar a urgência.')
+        transition_error = invalid_transition(pedido, EDITABLE_STATUSES)
+        if transition_error:
+            return transition_error
         if not check_concurrency(pedido, request):
             return Response({'error': 'Este caso foi modificado.'}, status=status.HTTP_409_CONFLICT)
         
@@ -495,7 +636,7 @@ class PedidoViewSet(viewsets.ModelViewSet):
             return Response({'error': 'Este caso foi modificado.'}, status=status.HTTP_409_CONFLICT)
             
         # Apenas o dentista proprietário, gestores ou superusers podem cancelar o caso
-        if request.user != pedido.dentista and request.user.role != 'GESTOR' and not request.user.is_superuser:
+        if not (is_owner(pedido, request.user) or is_gestor(request.user)):
             return Response({'error': 'Você não tem permissão para cancelar este caso.'}, status=status.HTTP_403_FORBIDDEN)
             
         if pedido.status in ['FINALIZADO', 'CANCELADO']:
@@ -512,7 +653,7 @@ class PedidoViewSet(viewsets.ModelViewSet):
     def gerenciar_configuracao(self, request):
         config = Configuracao.get_solo()
         if request.method == 'POST':
-            if request.user.role != 'GESTOR' and not request.user.is_superuser:
+            if not is_gestor(request.user):
                 return Response({'error': 'Apenas gestores podem alterar as configurações.'}, status=status.HTTP_403_FORBIDDEN)
                 
             serializer = ConfiguracaoSerializer(config, data=request.data, partial=True)
@@ -531,35 +672,50 @@ class PedidoViewSet(viewsets.ModelViewSet):
         serializer = HistoricoPedidoSerializer(historico, many=True)
         return Response(serializer.data)
 
+    def destroy(self, request, *args, **kwargs):
+        return Response(
+            {'error': 'Pedidos não são excluídos. Utilize a ação de cancelamento para preservar a auditoria.'},
+            status=status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
 class UsuarioViewSet(viewsets.ModelViewSet):
     serializer_class = UsuarioSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
-        if user.role == 'GESTOR' or user.is_superuser:
+        if is_gestor(user):
             return Usuario.objects.all().order_by('username')
         return Usuario.objects.filter(id=user.id)
 
     def check_gestor_permission(self):
         user = self.request.user
-        if user.role != 'GESTOR' and user.role != 'ADMIN' and not user.is_superuser:
+        if not is_gestor(user):
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Apenas gestores ou administradores podem gerenciar usuários.")
 
     def create(self, request, *args, **kwargs):
         self.check_gestor_permission()
+        if request.data.get('role') == 'ADMIN' and not request.user.is_superuser:
+            return forbidden('Apenas um administrador geral pode criar outro administrador geral.')
         return super().create(request, *args, **kwargs)
+
+    @action(detail=False, methods=['get'])
+    def me(self, request):
+        return Response(self.get_serializer(request.user).data)
 
     def perform_update(self, serializer):
         user = self.request.user
         instance = self.get_object()
         if instance.id != user.id:
             self.check_gestor_permission()
+        if instance.is_superuser and instance.id != user.id and not user.is_superuser:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Apenas um administrador geral pode alterar outro administrador geral.')
         
         # Garantir que usuários comuns não alterem campos administrativos do seu próprio perfil
-        if user.role != 'GESTOR' and user.role != 'ADMIN' and not user.is_superuser:
-            for field in ['role', 'is_active', 'cadastro_confirmado', 'is_superuser', 'username']:
+        if not is_gestor(user):
+            for field in ['role', 'is_active', 'cadastro_confirmado', 'esta_arquivado', 'is_superuser', 'username']:
                 serializer.validated_data.pop(field, None)
                 
         super().perform_update(serializer)
@@ -567,7 +723,15 @@ class UsuarioViewSet(viewsets.ModelViewSet):
 
     def perform_destroy(self, instance):
         self.check_gestor_permission()
-        super().perform_destroy(instance)
+        if instance.id == self.request.user.id:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Não é possível desativar o próprio usuário por esta operação.')
+        if instance.is_superuser and not self.request.user.is_superuser:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Apenas um administrador geral pode desativar outro administrador geral.')
+        instance.is_active = False
+        instance.esta_arquivado = True
+        instance.save(update_fields=['is_active', 'esta_arquivado'])
 
 class DiaExcecaoViewSet(viewsets.ModelViewSet):
     serializer_class = DiaExcecaoSerializer
@@ -577,19 +741,19 @@ class DiaExcecaoViewSet(viewsets.ModelViewSet):
         return DiaExcecao.objects.all().order_by('data')
 
     def perform_create(self, serializer):
-        if self.request.user.role != 'GESTOR' and not self.request.user.is_superuser:
+        if not is_gestor(self.request.user):
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Apenas gestores podem alterar o calendário de exceções.")
         serializer.save()
 
     def perform_update(self, serializer):
-        if self.request.user.role != 'GESTOR' and not self.request.user.is_superuser:
+        if not is_gestor(self.request.user):
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Apenas gestores podem alterar o calendário de exceções.")
         serializer.save()
 
     def perform_destroy(self, instance):
-        if self.request.user.role != 'GESTOR' and not self.request.user.is_superuser:
+        if not is_gestor(self.request.user):
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Apenas gestores podem alterar o calendário de exceções.")
         instance.delete()
@@ -608,7 +772,7 @@ class ServicoViewSet(viewsets.ModelViewSet):
 
     def check_gestor_permission(self):
         user = self.request.user
-        if user.role != 'GESTOR' and user.role != 'ADMIN' and not user.is_superuser:
+        if not is_gestor(user):
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Apenas gestores ou administradores podem gerenciar serviços.")
 
@@ -627,4 +791,3 @@ class ServicoViewSet(viewsets.ModelViewSet):
         # para não quebrar pedidos antigos caso tenha dependência no futuro.
         instance.ativo = False
         instance.save()
-

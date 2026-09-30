@@ -1,9 +1,11 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import RegexValidator
+from datetime import time
 
 class Usuario(AbstractUser):
     ROLE_CHOICES = (
+        ('ADMIN', 'Administrador Geral'),
         ('GESTOR', 'Gestor'),
         ('OPERADOR', 'Operador'),
         ('DENTISTA', 'Dentista'),
@@ -120,13 +122,15 @@ class Anexo(models.Model):
         return f"Anexo do Pedido #{self.pedido.id}"
 
 class Configuracao(models.Model):
-    inicio_expediente = models.TimeField(default="08:00:00", verbose_name="Início do Expediente")
-    fim_expediente = models.TimeField(default="18:00:00", verbose_name="Fim do Expediente")
+    inicio_expediente = models.TimeField(default=time(8, 0), verbose_name="Início do Expediente")
+    fim_expediente = models.TimeField(default=time(18, 0), verbose_name="Fim do Expediente")
     prazo_urgencia = models.PositiveIntegerField(default=3, verbose_name="Prazo de Urgência (Horas Úteis)")
 
     @classmethod
     def get_solo(cls):
         obj, created = cls.objects.get_or_create(id=1)
+        if created:
+            obj.refresh_from_db()
         return obj
 
     def __str__(self):

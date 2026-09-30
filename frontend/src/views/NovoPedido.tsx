@@ -108,7 +108,7 @@ const NovoPedido: React.FC = () => {
       };
       fetchPedido();
     }
-  }, [id, isEditMode]);
+  }, [id, isEditMode, navigate]);
 
 
   React.useEffect(() => {
@@ -308,11 +308,8 @@ const NovoPedido: React.FC = () => {
       setElementsMap(newMap);
     }
   };
-
-
   const displayedUpperTeeth = showCisos ? upperTeeth : upperTeeth.filter(t => t !== 18 && t !== 28);
   const displayedLowerTeeth = showCisos ? lowerTeeth : lowerTeeth.filter(t => t !== 48 && t !== 38);
-
   const anteriorTeeth = [13, 12, 11, 21, 22, 23, 43, 42, 41, 31, 32, 33];
 
   const upperFront6 = [13, 12, 11, 21, 22, 23];
@@ -466,17 +463,15 @@ const NovoPedido: React.FC = () => {
     setElementsMap(newMap);
   };
 
-  const isImplantService = (serviceName: string) => {
-    const servObj = servicosDB.find(s => s.nome === serviceName);
-    if (servObj && typeof servObj.requer_implante === 'boolean') {
-      return servObj.requer_implante;
-    }
-    return serviceName?.includes('Sobre Implante');
-  };
-
-  const implantTeeth = Object.entries(elementsMap)
-    .filter(([_, services]) => services?.some(isImplantService))
-    .map(([num]) => Number(num));
+  const implantTeeth = React.useMemo(
+    () => Object.entries(elementsMap)
+      .filter(([_, services]) => services?.some(serviceName => {
+        const servico = servicosDB.find(item => item.nome === serviceName);
+        return servico?.requer_implante ?? serviceName?.includes('Sobre Implante');
+      }))
+      .map(([num]) => Number(num)),
+    [elementsMap, servicosDB]
+  );
 
   const hasImplantService = implantTeeth.length > 0;
   const implantTeethRequired = implantTeeth.filter(t => !implantTeethSemComponente.includes(t));
@@ -503,7 +498,7 @@ const NovoPedido: React.FC = () => {
       const filteredValid = valid.filter(c => c.dentes.length > 0 || c.marcaModelo.trim() !== '');
       return filteredValid.length > 0 ? filteredValid : [{ dentes: [], marcaModelo: '' }];
     });
-  }, [elementsMap]);
+  }, [implantTeeth, implantTeethSemComponente]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -529,7 +524,7 @@ const NovoPedido: React.FC = () => {
 
     if (!isSelectedHere && !isExcluded) {
       // Estado 1: Selecionado neste componente
-      novos.forEach(c => {
+      novos.forEach((c, _i) => {
         c.dentes = c.dentes.filter(t => t !== tooth);
       });
       setImplantTeethSemComponente(prev => prev.filter(t => t !== tooth));

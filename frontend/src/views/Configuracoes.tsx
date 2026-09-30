@@ -475,8 +475,12 @@ const Configuracoes: React.FC = () => {
                   const weekday = date.getDay();
                   const isDefaultWorking = weekday !== 0 && weekday !== 6;
 
-                  // Determine colors/classes
-                  let cellBg = 'rgba(255, 255, 255, 0.02)';
+                  let isWorking = isDefaultWorking;
+                  if (exc) {
+                    isWorking = exc.trabalha;
+                  }
+
+                  let cellBg = isWorking ? 'rgba(255, 255, 255, 0.02)' : 'rgba(239, 68, 68, 0.05)';
                   let cellBorder = '1px solid var(--border-color)';
                   let cellTextColor = 'var(--text-main)';
                   let label = '';

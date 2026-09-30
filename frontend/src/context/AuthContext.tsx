@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import api from '../services/api';
 
@@ -37,21 +38,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
-  const fetchUserProfile = async (username: string) => {
+  const fetchUserProfile = async (_username: string) => {
     try {
-      const response = await api.get<User[]>('/usuarios/');
-      // Filter list to find current user (Dentist will only get their own profile anyway)
-      const currentUser = response.data.find(
-        (u) => u.username.toLowerCase() === username.toLowerCase()
-      );
-      if (currentUser) {
-        setUser(currentUser);
-        localStorage.setItem('user_profile', JSON.stringify(currentUser));
-      } else if (response.data.length > 0) {
-        // Fallback to first user in list if exact match is not found
-        setUser(response.data[0]);
-        localStorage.setItem('user_profile', JSON.stringify(response.data[0]));
-      }
+      const response = await api.get<User>('/usuarios/me/');
+      setUser(response.data);
+      localStorage.setItem('user_profile', JSON.stringify(response.data));
     } catch (error) {
       console.error('Failed to fetch user profile:', error);
       logout();
