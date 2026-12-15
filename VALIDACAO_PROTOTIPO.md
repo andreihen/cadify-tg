@@ -94,7 +94,7 @@ Também foi realizado um ensaio no navegador com backend e frontend locais. Fora
 1. PostgreSQL e armazenamento privado de objetos.
 2. HTTPS, backup, logs estruturados, monitoramento e política de retenção.
 3. Verificação de conteúdo/antivírus nos uploads e URLs assinadas.
-4. Recuperação de senha, MFA e política de senha.
+4. Recuperação de senha e MFA. A política de senha foi implementada na R5 ([ux-r5/VALIDACAO.md](ux-r5/VALIDACAO.md)).
 5. Notificações e confirmação de leitura.
 6. Visualizador 3D e download consolidado em ZIP.
 7. Itens de pedido normalizados, tabela de preço histórica e orçamento total.

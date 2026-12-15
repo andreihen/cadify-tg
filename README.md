@@ -21,7 +21,39 @@ O Cadify é o protótipo desenvolvido para o Trabalho de Graduação em Análise
 - gestor pode produzir, remover início e comentar; aprovação permanece com a gestão;
 - notificações com eventos por perfil, três opções por evento e leitura de todo o acervo autorizado;
 - perfil pessoal separado das configurações administrativas;
-- relatório financeiro mensal de pedidos finalizados, com valores preservados no pedido.
+- relatório financeiro mensal de pedidos finalizados, com valores preservados no pedido;
+- controle de concorrência com versão obrigatória (`updated_at`) em toda alteração de ordem de serviço;
+- política de complexidade de senha aplicada pela API.
+
+## Segurança e integridade
+
+- **Autenticação:** JWT (Simple JWT); token de acesso de 60 minutos e de renovação de 1 dia. Permissões verificadas no backend em todas as rotas.
+- **Concorrência:** toda alteração de OS envia a versão lida (`updated_at`). Versão ausente, inválida ou desatualizada → HTTP 409, e a interface recarrega os dados. Ações críticas rodam em `transaction.atomic` com `select_for_update`. Ordem das verificações: permissão → estado → versão → regras da ação.
+- **Senhas:** validadores do Django ativos (mínimo de 8 caracteres, senhas comuns, só números, semelhança com os dados do usuário). Senha recusada → HTTP 400 no campo `password`.
+- **Auditoria:** ordens de serviço nunca são excluídas; cancelamento é um estado e todas as transições ficam no histórico.
+
+## Documentação do projeto
+
+| Documento | Conteúdo |
+|---|---|
+| [DOCUMENTACAO_TG.md](DOCUMENTACAO_TG.md) | Fluxo funcional, estados, regras e rastreabilidade entre documentação e código |
+| [VALIDACAO_PROTOTIPO.md](VALIDACAO_PROTOTIPO.md) | Revisão técnica do protótipo e evolução de produto |
+| [TRABALHO DE GRADUAÇÃO ESCRITO/](TRABALHO%20DE%20GRADUA%C3%87%C3%83O%20ESCRITO/) | Texto do TG (`.docx`), prévia em PDF, figuras, capturas de tela e scripts que geram as figuras |
+| [documents/](documents/) | Modelagem de banco de dados (DER conceitual, modelo lógico e trabalho de Banco de Dados II) |
+| [PLANO_UX_INCREMENTAL.md](PLANO_UX_INCREMENTAL.md), [PLANO_EVOLUCAO_CADIFY_R2.md](PLANO_EVOLUCAO_CADIFY_R2.md), [PLANO_EVOLUCAO_CADIFY_R3.md](PLANO_EVOLUCAO_CADIFY_R3.md) | Planos das rodadas de evolução |
+| [PROXIMOS_PASSOS_CADIFY.md](PROXIMOS_PASSOS_CADIFY.md) | Próximos passos planejados |
+| `ux-*/` | Registro de validação de cada rodada, com capturas feitas com dados fictícios |
+
+### Histórico de rodadas
+
+| Rodada | Registro | Resumo |
+|---|---|---|
+| Linha de base e checkups | [ux-checkup-0](ux-checkup-0/RELATORIO_LINHA_DE_BASE.md), [1](ux-checkup-1/VALIDACAO.md), [2](ux-checkup-2/COMPARACAO_E_VALIDACAO.md), [3](ux-checkup-3/VALIDACAO.md) | Diagnóstico inicial de interface e correções incrementais |
+| R2 | [passo 1](ux-r2-passo-1/VALIDACAO.md), [2](ux-r2-passo-2/VALIDACAO.md), [3](ux-r2-passo-3/VALIDACAO.md), [4–6](ux-r2-passos-4-6/VALIDACAO.md), [7–9](ux-r2-passos-7-9/VALIDACAO.md), [notificações](ux-notificacoes-botao/VALIDACAO.md) | Início por perfil, calendário, notificações, perfil e financeiro |
+| Revisão 08/11 | [ux-revisao-2026-11-08](ux-revisao-2026-11-08/VALIDACAO.md) | Revisão de interface e responsividade |
+| R3 | [ux-r3](ux-r3/VALIDACAO.md) | Listas compactas, histórico, filtros, gestor produtor, arquivos separados e avisos por evento; 82 testes |
+| R4 | [ux-r4](ux-r4/VALIDACAO.md) | Fila, resposta obrigatória do cliente, urgência só como prioridade; 90 testes |
+| R5 | [ux-r5](ux-r5/VALIDACAO.md) | Versão obrigatória nas alterações e política de senhas; 103 testes |
 
 O fluxo funcional e a rastreabilidade entre documentação e código estão em [DOCUMENTACAO_TG.md](DOCUMENTACAO_TG.md). O resultado da revisão técnica está em [VALIDACAO_PROTOTIPO.md](VALIDACAO_PROTOTIPO.md).
 
@@ -31,13 +63,15 @@ A evolução R3 está em [PLANO_EVOLUCAO_CADIFY_R3.md](PLANO_EVOLUCAO_CADIFY_R3.
 
 A revisão seguinte está em [ux-r4/VALIDACAO.md](ux-r4/VALIDACAO.md): 90 testes aprovados. Retrabalho ao cliente sai da produção e exige resposta explícita para voltar; urgência passa a definir somente prioridade; idade é obrigatória nos novos pedidos; datas de produção e classificação de implantes foram acrescentadas. O registro R4 substitui as regras conflitantes dos incrementos anteriores. Conferência visual da tela em execução ainda pendente.
 
+A rodada R5 está em [ux-r5/VALIDACAO.md](ux-r5/VALIDACAO.md): 103 testes aprovados. A versão `updated_at` passou a ser obrigatória em toda alteração de ordem de serviço, e os validadores de senha do Django foram ativados e aplicados pela API.
+
 ## Tecnologias
 
 - Python 3.12 e Django 6;
 - Django REST Framework e Simple JWT;
 - React 19, TypeScript e Vite;
 - Axios;
-- SQLite no protótipo.
+- SQLite no protótipo, com migração planejada para PostgreSQL em produção.
 
 Os templates Django em `src/pedidos/templates/` pertencem à versão anterior e não representam a interface SPA atual.
 
@@ -86,5 +120,9 @@ cd frontend
 npm run lint
 npm run build
 ```
+
+Resultado em 14/12/2026: 103 testes aprovados, `check` sem problemas, lint sem avisos e build concluído.
+
+Senhas cadastradas pela interface precisam atender à política de senhas. As contas criadas por `src/create_test_users.py` e `src/populate_data.py` são geradas diretamente no banco e servem apenas para testes locais.
 
 O protótipo deve ser apresentado como ambiente acadêmico validado, não como produto pronto para armazenar dados clínicos reais. A preparação para produção ainda exige banco e armazenamento gerenciados, HTTPS, política de backup, observabilidade e avaliação formal de privacidade/LGPD.

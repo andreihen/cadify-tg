@@ -1,0 +1,121 @@
+Project CADIFY_Simplificado {
+  database_type: 'PostgreSQL'
+  Note: 'Modelo lógico simplificado para apresentação do TG do Cadify.'
+}
+
+Table empresa {
+  id_empresa int [pk]
+  nome varchar
+  cnpj varchar
+  email varchar
+}
+
+Table cliente {
+  id_cliente int [pk]
+  id_empresa int [not null, ref: > empresa.id_empresa]
+  nome varchar
+  documento varchar
+  email_contato varchar
+}
+
+Table usuario {
+  id_usuario int [pk]
+  nome varchar
+  email varchar
+  situacao varchar
+}
+
+Table solicitante {
+  id_usuario int [pk, ref: > usuario.id_usuario]
+  id_cliente int [not null, ref: > cliente.id_cliente]
+}
+
+Table profissional_tecnico {
+  id_usuario int [pk, ref: > usuario.id_usuario]
+  id_empresa int [not null, ref: > empresa.id_empresa]
+}
+
+Table cadista {
+  id_usuario int [pk, ref: > profissional_tecnico.id_usuario]
+}
+
+Table gestor {
+  id_usuario int [pk, ref: > profissional_tecnico.id_usuario]
+}
+
+Table ordem_servico {
+  numero_os int [pk]
+  id_cliente int [not null, ref: > cliente.id_cliente]
+  id_solicitante int [not null, ref: > solicitante.id_usuario]
+  estado_atual varchar
+  urgente boolean
+  data_criacao datetime
+  prazo_previsto date
+}
+
+Table tipo_servico {
+  id_tipo_servico int [pk]
+  id_empresa int [not null, ref: > empresa.id_empresa]
+  nome varchar
+  prazo_padrao int
+  valor_atual decimal
+  situacao varchar
+}
+
+Table servico {
+  id_servico int [pk]
+  numero_os int [not null, ref: > ordem_servico.numero_os]
+  id_tipo_servico int [not null, ref: > tipo_servico.id_tipo_servico]
+  valor_unitario_aplicado decimal
+}
+
+Table atribuicao {
+  id_atribuicao int [pk]
+  numero_os int [not null, ref: > ordem_servico.numero_os]
+  id_profissional int [not null, ref: > profissional_tecnico.id_usuario]
+  id_gestor int [ref: > gestor.id_usuario]
+  id_retrabalho int [ref: > retrabalho.id_retrabalho]
+  atribuida_em datetime
+  encerrada_em datetime
+}
+
+Table pendencia {
+  id_pendencia int [pk]
+  numero_os int [not null, ref: > ordem_servico.numero_os]
+  id_profissional int [not null, ref: > profissional_tecnico.id_usuario]
+  id_solicitante_cumpriu int [ref: > solicitante.id_usuario]
+  descricao text
+  aberta_em datetime
+  cumprida_em datetime
+}
+
+Table retrabalho {
+  id_retrabalho int [pk]
+  numero_os int [not null, ref: > ordem_servico.numero_os]
+  id_solicitante int [not null, ref: > solicitante.id_usuario]
+  motivo text
+  solicitado_em datetime
+}
+
+Table fatura {
+  id_fatura int [pk]
+  id_cliente int [not null, ref: > cliente.id_cliente]
+  periodo_inicio date
+  periodo_fim date
+  gerada_em datetime
+}
+
+Table pagamento {
+  id_pagamento int [pk]
+  id_fatura int [not null, unique, ref: > fatura.id_fatura]
+  forma_pagamento varchar
+  pago_em datetime
+}
+
+Table fatura_ordem_servico {
+  id_fatura int [not null, ref: > fatura.id_fatura]
+  numero_os int [not null, ref: > ordem_servico.numero_os]
+  indexes {
+    (id_fatura, numero_os) [pk]
+  }
+}

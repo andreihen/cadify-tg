@@ -56,6 +56,12 @@ O dentista responsável ou gestor pode cancelar uma OS que ainda não esteja fin
 
 As operações enviam a versão `updated_at`. Se outro usuário tiver alterado a OS depois da leitura, a API responde com conflito HTTP 409 e exige recarregamento dos dados.
 
+A versão é obrigatória: uma alteração sem `updated_at`, ou com valor vazio, inválido ou sem fuso horário, também recebe HTTP 409. Isso impede que chamadas feitas diretamente à API, fora da interface, ignorem o controle. As verificações seguem sempre a ordem permissão → estado → versão, e as ações críticas rodam em transação com bloqueio da linha (`select_for_update`).
+
+### 5.5 Política de senhas
+
+Senhas definidas pela API (criação de usuário, gestão de usuários e perfil) passam pelos validadores do Django: mínimo de 8 caracteres, não constar em listas de senhas comuns, não ser só numérica e não ser semelhante ao usuário, e-mail ou nome. Uma senha recusada retorna HTTP 400 no campo `password`, e a senha anterior é mantida.
+
 ## 6. Estados e transições permitidas
 
 | Estado atual | Ação | Responsável | Próximo estado |
@@ -148,7 +154,7 @@ Principais entidades:
 - Não há antivírus nem inspeção do conteúdo binário; existe validação de extensão e tamanho.
 - O preço do serviço é exibido no catálogo, mas o pedido não mantém um orçamento ou total financeiro consolidado.
 - Os dados clínicos são textos e JSON; uma evolução pode normalizar itens de pedido em entidades relacionais.
-- Não há redefinição de senha por e-mail, MFA, notificações, visualizador 3D ou assinatura de aprovação.
+- Não há redefinição de senha por e-mail, MFA, visualizador 3D ou assinatura de aprovação. A política de complexidade de senha está ativa desde a R5.
 - O campo `cadastro_confirmado` existe no modelo, mas o fluxo atual é cadastro interno pelo gestor; não há auto-cadastro público nem validação automática de CRO.
 
 Essas limitações devem ser apresentadas como trabalhos futuros, e não como funções já entregues.
