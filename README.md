@@ -7,15 +7,29 @@ O Cadify é o protótipo desenvolvido para o Trabalho de Graduação em Análise
 - autenticação por JWT;
 - perfis de Dentista, Operador, Gestor e Administrador Geral;
 - cadastro de pedidos com odontograma FDI, serviços e componentes de implante;
-- múltiplos anexos clínicos e um arquivo entregável;
-- atribuição do pedido a um operador;
+- arquivos do cliente/equipe separados, retirada auditada e entrega de múltiplos arquivos;
+- atribuição individual e em lote a operadores ou gestores;
 - produção, aprovação, retrabalho do operador e correção pelo cliente;
 - cancelamento sem exclusão física do pedido;
 - histórico auditável das principais ações;
 - cálculo de prazo em horas úteis, com urgência e dias de exceção;
 - gestão de usuários e catálogo de serviços.
+- início por perfil com relógio e indicadores; calendário para cliente e operador;
+- solicitação de serviço em formulário único, sem etapas;
+- painel recente e histórico do cliente separados; fila de produção com filtros, cabeçalhos ordenáveis e carregamento progressivo;
+- nome do doutor por pedido e odontograma visível para elementos, arcadas e boca toda;
+- gestor pode produzir, remover início e comentar; aprovação permanece com a gestão;
+- notificações com eventos por perfil, três opções por evento e leitura de todo o acervo autorizado;
+- perfil pessoal separado das configurações administrativas;
+- relatório financeiro mensal de pedidos finalizados, com valores preservados no pedido.
 
 O fluxo funcional e a rastreabilidade entre documentação e código estão em [DOCUMENTACAO_TG.md](DOCUMENTACAO_TG.md). O resultado da revisão técnica está em [VALIDACAO_PROTOTIPO.md](VALIDACAO_PROTOTIPO.md).
+
+A revisão de interface e os testes de 08/11/2026 estão em [ux-revisao-2026-11-08/VALIDACAO.md](ux-revisao-2026-11-08/VALIDACAO.md). A migração `0016` acrescenta os valores de cobrança sem preencher preços históricos: pedidos anteriores ficam identificados como valores a conferir.
+
+A evolução R3 está em [PLANO_EVOLUCAO_CADIFY_R3.md](PLANO_EVOLUCAO_CADIFY_R3.md) e [ux-r3/VALIDACAO.md](ux-r3/VALIDACAO.md): 82 testes aprovados, lint/build concluídos e banco local migrado com backup. A conferência visual R3 permanece pendente porque a permissão do navegador recusou abrir a prévia. Novas complementares foram desabilitadas; pedidos vinculados antigos foram preservados.
+
+A revisão seguinte está em [ux-r4/VALIDACAO.md](ux-r4/VALIDACAO.md): 90 testes aprovados. Retrabalho ao cliente sai da produção e exige resposta explícita para voltar; urgência passa a definir somente prioridade; idade é obrigatória nos novos pedidos; datas de produção e classificação de implantes foram acrescentadas. O registro R4 substitui as regras conflitantes dos incrementos anteriores. Conferência visual da tela em execução ainda pendente.
 
 ## Tecnologias
 

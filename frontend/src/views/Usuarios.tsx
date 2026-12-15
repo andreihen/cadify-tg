@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { UserCheck, UserX, AlertCircle, Plus, Edit2 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
+import { apiError } from '../services/orders';
 
 interface Usuario {
   id: number;
@@ -117,7 +119,7 @@ const Usuarios: React.FC = () => {
       fetchUsuarios();
     } catch (err: any) {
       console.error(err);
-      alert(err.response?.data?.cro?.[0] || err.response?.data?.username?.[0] || 'Erro ao salvar usuário.');
+      alert(apiError(err, 'Erro ao salvar usuário.'));
     }
   };
 
@@ -133,27 +135,23 @@ const Usuarios: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <h1 style={{ fontSize: '2rem', margin: 0, fontWeight: 600 }}>Gerenciamento de Usuários</h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginTop: '4px' }}>
-            Crie novos perfis, edite informações e controle acessos.
-          </p>
-        </div>
-        {!showForm && (
+      <PageHeader
+        title="Gerenciamento de Usuários"
+        description="Crie novos perfis, edite informações e controle acessos."
+        actions={!showForm && (
           <button onClick={handleOpenNew} className="btn btn-primary">
             <Plus size={18} />
             <span>Novo Usuário</span>
           </button>
         )}
-      </div>
+      />
 
       {showForm && (
         <div className="glass-card animate-fade-in" style={{ padding: '30px', borderLeft: `4px solid ${editingUserId ? 'var(--primary-blue)' : 'var(--primary-cyan)'}` }}>
           <h2 style={{ fontSize: '1.25rem', marginBottom: '20px' }}>
             {editingUserId ? 'Editar Usuário' : 'Cadastrar Novo Profissional'}
           </h2>
-          <form onSubmit={handleSaveUser} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          <form onSubmit={handleSaveUser} className="responsive-two-column" style={{ gap: '20px' }}>
             
             <div className="form-group">
               <label className="form-label">Nome de Usuário (Login)</label>

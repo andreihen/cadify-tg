@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { AlertCircle, Plus, CheckCircle2, XCircle, Edit2, DollarSign, X } from 'lucide-react';
+import { AlertCircle, Plus, CheckCircle2, XCircle, Edit2, DollarSign, X, Trash2 } from 'lucide-react';
+import { apiError } from '../services/orders';
 
 export interface Servico {
   id: number;
@@ -20,6 +21,11 @@ const Servicos: React.FC = () => {
   const [servicos, setServicos] = useState<Servico[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [servicoParaExcluir, setServicoParaExcluir] = useState<Servico | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const confirmacaoExclusao = useRef<HTMLDialogElement>(null);
   
   const [showForm, setShowForm] = useState(false);
   const [editingServicoId, setEditingServicoId] = useState<number | null>(null);
@@ -49,6 +55,11 @@ const Servicos: React.FC = () => {
     fetchServicos();
   }, []);
 
+  useEffect(() => {
+    const dialog = confirmacaoExclusao.current;
+    if (servicoParaExcluir && dialog && !dialog.open) dialog.showModal();
+  }, [servicoParaExcluir]);
+
   const toggleStatus = async (id: number, currentStatus: boolean) => {
     try {
       await api.patch(`/servicos/${id}/`, { ativo: !currentStatus });
@@ -56,6 +67,23 @@ const Servicos: React.FC = () => {
     } catch (err) {
       console.error('Erro ao alterar status:', err);
       alert('Erro ao alterar status do serviço.');
+    }
+  };
+
+  const excluirServico = async () => {
+    if (!servicoParaExcluir || excluindo) return;
+    setExcluindo(true);
+    setErroExclusao(null);
+    try {
+      await api.delete(`/servicos/${servicoParaExcluir.id}/`);
+      setServicos((atuais) => atuais.filter((servico) => servico.id !== servicoParaExcluir.id));
+      setAviso(`“${servicoParaExcluir.nome}” foi excluído do catálogo.`);
+      confirmacaoExclusao.current?.close();
+      setServicoParaExcluir(null);
+    } catch (err) {
+      setErroExclusao(apiError(err, 'Não foi possível excluir o serviço.'));
+    } finally {
+      setExcluindo(false);
     }
   };
 
@@ -270,7 +298,46 @@ const Servicos: React.FC = () => {
       )}
 
       <div className="glass-card" style={{ padding: '30px' }}>
-        {error && <div style={{ color: 'var(--status-rework)', marginBottom: '20px' }}>{error}</div>}
+        {error && <div role="alert" className="notice error">{error}</div>}
+        {aviso && <p className="notice success" role="status">{aviso}</p>}
+        {servicoParaExcluir && (
+          <dialog
+            className="service-delete-dialog glass-card"
+            aria-labelledby="confirmar-exclusao-servico"
+            aria-describedby="aviso-exclusao-servico"
+            ref={confirmacaoExclusao}
+            onCancel={(event) => {
+              event.preventDefault();
+              if (!excluindo) {
+                event.currentTarget.close();
+                setServicoParaExcluir(null);
+              }
+            }}
+          >
+            <div className="workspace-stack">
+              <h2 id="confirmar-exclusao-servico">Excluir {servicoParaExcluir.nome} do catálogo?</h2>
+              <p id="aviso-exclusao-servico">A exclusão é permanente. O histórico dos pedidos continua disponível.</p>
+              {erroExclusao && <p role="alert" className="notice error">{erroExclusao}</p>}
+              <div className="page-header-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  autoFocus
+                  disabled={excluindo}
+                  onClick={() => {
+                    confirmacaoExclusao.current?.close();
+                    setServicoParaExcluir(null);
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button type="button" className="btn btn-danger" disabled={excluindo} onClick={excluirServico}>
+                  {excluindo ? 'Excluindo…' : 'Confirmar exclusão'}
+                </button>
+              </div>
+            </div>
+          </dialog>
+        )}
         
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>Carregando serviços...</div>
@@ -328,6 +395,7 @@ const Servicos: React.FC = () => {
                         </button>
                         <button 
                           onClick={() => toggleStatus(s.id, s.ativo)}
+                          disabled={servicoParaExcluir?.id === s.id}
                           className="btn" 
                           style={{ 
                             padding: '6px 12px', 
@@ -340,6 +408,22 @@ const Servicos: React.FC = () => {
                         >
                           {s.ativo ? 'Desativar' : 'Ativar'}
                         </button>
+                        {!s.ativo && (
+                          <button
+                            type="button"
+                            className="btn btn-danger"
+                            style={{ padding: '6px 12px', fontSize: '0.85rem' }}
+                            disabled={excluindo}
+                            onClick={() => {
+                              setErroExclusao(null);
+                              setAviso(null);
+                              setServicoParaExcluir(s);
+                            }}
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                            Excluir
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

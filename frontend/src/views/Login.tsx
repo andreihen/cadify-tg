@@ -20,7 +20,7 @@ const Login: React.FC = () => {
 
     try {
       await login(username, password);
-      navigate('/dashboard');
+      navigate('/inicio');
     } catch (err: any) {
       console.error(err);
       setError(

@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LayoutDashboard, FilePlus, Users, LogOut, Database, Settings } from 'lucide-react';
+import { LayoutDashboard, House, Wallet, UserRound, Users, LogOut, Database, Settings, Menu, X, ChevronDown } from 'lucide-react';
 import Brand from './Brand';
 
 interface LayoutProps {
@@ -12,62 +12,82 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(['/configuracoes', '/usuarios', '/servicos', '/financeiro'].includes(location.pathname));
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [menuOpen]);
 
   if (!user) return <>{children}</>;
 
   const menuItems = [
+    { label: 'Início', path: '/inicio', icon: <House size={20} />, roles: ['DENTISTA', 'OPERADOR', 'GESTOR', 'ADMIN'] },
     {
-      label: 'Painel Principal',
+      label: user.role === 'OPERADOR' ? 'Minha fila' : user.role === 'DENTISTA' ? 'Painel de serviços' : 'Fila de serviços',
       path: '/dashboard',
       icon: <LayoutDashboard size={20} />,
       roles: ['DENTISTA', 'OPERADOR', 'GESTOR', 'ADMIN'],
     },
+    {label:'Histórico',path:'/historico',icon:<Database size={20}/>,roles:['DENTISTA']},
     {
-      label: 'Novo Pedido',
-      path: '/pedidos/novo',
-      icon: <FilePlus size={20} />,
+      label: 'Financeiro',
+      path: '/financeiro',
+      icon: <Wallet size={20} />,
       roles: ['DENTISTA'],
     },
     {
-      label: 'Gerenciar Usuários',
-      path: '/usuarios',
-      icon: <Users size={20} />,
-      roles: ['GESTOR', 'ADMIN'],
-    },
-    {
-      label: 'Serviços e Valores',
-      path: '/servicos',
-      icon: <Database size={20} />,
-      roles: ['GESTOR', 'ADMIN'],
-    },
-    {
-      label: 'Configurações',
-      path: '/configuracoes',
-      icon: <Settings size={20} />,
+      label: 'Meu perfil',
+      path: '/perfil',
+      icon: <UserRound size={20} />,
       roles: ['DENTISTA', 'OPERADOR', 'GESTOR', 'ADMIN'],
     },
 
   ];
 
   const filteredMenu = menuItems.filter(
-    (item) => item.roles.includes(user.role || '') || user.role === 'ADMIN'
+    (item) => item.roles.includes(user.role || '')
   );
 
   return (
     <div className="app-container">
-      <aside className="sidebar">
+      <header className="mobile-app-header">
+        <Brand compact />
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+          aria-expanded={menuOpen}
+          aria-controls="app-navigation"
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
+          {menuOpen ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </header>
+      {menuOpen && <button type="button" className="sidebar-scrim" aria-label="Fechar menu" onClick={() => setMenuOpen(false)} />}
+      <aside id="app-navigation" className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-main">
           <Brand compact className="sidebar-logo" />
 
           <nav>
             <ul className="sidebar-menu">
               {filteredMenu.map((item) => {
-                const isActive = location.pathname === item.path;
+                const isActive = location.pathname === item.path || (item.path === '/dashboard' && location.pathname.startsWith('/pedidos/'));
                 return (
                   <li key={item.path}>
                     <button
-                      onClick={() => navigate(item.path)}
+                      onClick={() => { setMenuOpen(false); navigate(item.path); }}
                       className={`sidebar-link ${isActive ? 'active' : ''}`}
+                      aria-current={isActive ? 'page' : undefined}
                       style={{
                         background: 'transparent',
                         border: 'none',
@@ -81,6 +101,15 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                   </li>
                 );
               })}
+              {['GESTOR', 'ADMIN'].includes(user.role) && <li className="admin-menu">
+                <button className="sidebar-link" aria-expanded={adminOpen} aria-controls="admin-navigation" onClick={() => setAdminOpen(!adminOpen)}><Settings size={20} /><span>Administração</span><ChevronDown size={15} className={adminOpen ? 'rotated' : ''} /></button>
+                {adminOpen && <ul id="admin-navigation" className="sidebar-menu admin-submenu">{[
+                  { path: '/configuracoes', label: 'Configurações', icon: <Settings size={17} /> },
+                  { path: '/usuarios', label: 'Usuários', icon: <Users size={17} /> },
+                  { path: '/servicos', label: 'Serviços e valores', icon: <Database size={17} /> },
+                  { path: '/financeiro', label: 'Financeiro geral', icon: <Wallet size={17} /> },
+                ].map(item => <li key={item.path}><button className={`sidebar-link ${location.pathname === item.path ? 'active' : ''}`} aria-current={location.pathname === item.path ? 'page' : undefined} onClick={() => navigate(item.path)}>{item.icon}<span>{item.label}</span></button></li>)}</ul>}
+              </li>}
             </ul>
           </nav>
         </div>
@@ -119,7 +148,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       </aside>
 
       <main className="main-content">
-        <div className="animate-fade-in">{children}</div>
+        <div className="page-content animate-fade-in">{children}</div>
       </main>
     </div>
   );
