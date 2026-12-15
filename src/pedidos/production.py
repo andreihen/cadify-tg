@@ -120,13 +120,54 @@ class ProductionMixin:
 
     @action(detail=True, methods=['get'], url_path=r'arquivos/(?P<arquivo_id>\d+)')
     def baixar_arquivo(self, request, pk=None, arquivo_id=None):
-        from .api_views import is_gestor
         pedido = self.get_object()
         arquivo = pedido.anexos.filter(pk=arquivo_id,retirado_em=None).first()
-        if not arquivo or (request.user.role=='DENTISTA' and not is_gestor(request.user) and arquivo.origem=='EQUIPE' and not (arquivo.entrega and pedido.status=='FINALIZADO')):
+        if not arquivo or not arquivo_visivel(request.user, pedido, arquivo):
             return Response({'error':'Arquivo indisponível.'},status=404)
         try:
             stream = arquivo.arquivo.open('rb')
         except FileNotFoundError:
             return Response({'error':'Arquivo não encontrado no armazenamento.'},status=404)
         return FileResponse(stream, as_attachment=True, filename=Path(arquivo.arquivo.name).name, content_type='application/octet-stream')
+
+    @action(detail=True, methods=['get'])
+    def download_zip(self, request, pk=None):
+        """Baixa num único ZIP todos os arquivos da OS que o usuário pode ver.
+
+        Segue a mesma regra do download individual: arquivos retirados ficam de fora e o cliente
+        só recebe arquivos da equipe que sejam entrega de um caso já finalizado.
+        """
+        import tempfile, zipfile
+        pedido = self.get_object()
+        visiveis = [a for a in pedido.anexos.filter(retirado_em=None).order_by('id') if arquivo_visivel(request.user, pedido, a)]
+        arquivo_zip = tempfile.SpooledTemporaryFile(max_size=50 * 1024 * 1024)
+        usados, incluidos = set(), 0
+        with zipfile.ZipFile(arquivo_zip, 'w', zipfile.ZIP_DEFLATED) as destino:
+            for anexo in visiveis:
+                pasta = 'entregas' if anexo.entrega else ('cliente' if anexo.origem == 'CLIENTE' else 'equipe')
+                nome = f'{pasta}/{Path(anexo.arquivo.name).name}'
+                if nome in usados:
+                    nome = f'{pasta}/{anexo.id}_{Path(anexo.arquivo.name).name}'
+                try:
+                    with anexo.arquivo.open('rb') as origem:
+                        with destino.open(nome, 'w') as saida:
+                            for bloco in iter(lambda: origem.read(1024 * 1024), b''):
+                                saida.write(bloco)
+                except FileNotFoundError:
+                    continue
+                usados.add(nome)
+                incluidos += 1
+        if not incluidos:
+            arquivo_zip.close()
+            return Response({'error': 'Nenhum arquivo disponível para download.'}, status=404)
+        arquivo_zip.seek(0)
+        # O nome do ZIP usa só o número da OS, sem dados do paciente.
+        return FileResponse(arquivo_zip, as_attachment=True, filename=f'OS_{pedido.id}_arquivos.zip', content_type='application/zip')
+
+
+def arquivo_visivel(user, pedido, anexo):
+    """Regra única de visibilidade de arquivos: o cliente não vê arquivos da equipe, exceto a entrega de um caso finalizado."""
+    from .api_views import is_gestor
+    if user.role == 'DENTISTA' and not is_gestor(user):
+        return anexo.origem == 'CLIENTE' or (anexo.entrega and pedido.status == 'FINALIZADO')
+    return True

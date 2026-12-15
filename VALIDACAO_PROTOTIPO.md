@@ -96,7 +96,7 @@ Também foi realizado um ensaio no navegador com backend e frontend locais. Fora
 3. Verificação de conteúdo/antivírus nos uploads e URLs assinadas.
 4. Recuperação de senha e MFA. A política de senha foi implementada na R5 ([ux-r5/VALIDACAO.md](ux-r5/VALIDACAO.md)).
 5. Notificações e confirmação de leitura.
-6. Visualizador 3D e download consolidado em ZIP.
+6. Visualizador 3D. O download consolidado em ZIP foi implementado na R5.
 7. Itens de pedido normalizados, tabela de preço histórica e orçamento total.
 8. Métricas de SLA, capacidade por operador e relatórios de retrabalho.
 9. Avaliação formal de LGPD, base legal, minimização, descarte e atendimento ao titular.

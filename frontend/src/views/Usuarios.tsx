@@ -70,6 +70,17 @@ const Usuarios: React.FC = () => {
     }
   };
 
+  const toggleConfirmacao = async (u: Usuario) => {
+    const acao = u.cadastro_confirmado ? 'retirar a confirmação do cadastro' : 'confirmar o cadastro (CRO conferido)';
+    if (!window.confirm(`Deseja ${acao} de ${u.username}?`)) return;
+    try {
+      await api.post(`/usuarios/${u.id}/alternar_confirmacao/`);
+      fetchUsuarios();
+    } catch (err) {
+      alert(apiError(err, 'Erro ao alterar a confirmação do cadastro.'));
+    }
+  };
+
   const handleOpenNew = () => {
     setEditingUserId(null);
     setFormData({ username: '', email: '', password: '', role: 'DENTISTA', telefone: '', cro: '' });
@@ -247,6 +258,11 @@ const Usuarios: React.FC = () => {
                             <UserX size={16} /> Inativo
                           </span>
                         )}
+                        {u.role === 'DENTISTA' && (
+                          <small style={{ color: 'var(--text-muted)' }}>
+                            {u.cadastro_confirmado ? 'CRO confirmado' : 'CRO pendente'}
+                          </small>
+                        )}
                       </td>
                       <td style={{ textAlign: 'center', display: 'flex', justifyContent: 'center', gap: '10px' }}>
                         <button
@@ -266,6 +282,16 @@ const Usuarios: React.FC = () => {
                         >
                           {u.is_active ? 'Bloquear' : 'Ativar'}
                         </button>
+                        {u.role === 'DENTISTA' && (
+                          <button
+                            onClick={() => toggleConfirmacao(u)}
+                            className="btn btn-secondary"
+                            style={{ padding: '6px 12px', fontSize: '0.85rem' }}
+                            title={u.cadastro_confirmado ? 'Retirar a confirmação do cadastro' : 'Confirmar o cadastro após conferir o CRO'}
+                          >
+                            {u.cadastro_confirmado ? 'Revogar CRO' : 'Confirmar CRO'}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   )

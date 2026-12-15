@@ -51,3 +51,33 @@ Também aprovados: `manage.py check`, `npm run lint` (sem avisos), `tsc -b` e `n
 ## Reflexo no TG
 
 O texto do TG foi atualizado: RNF001 cita a política de senhas, a seção 5.4 explica que a versão é obrigatória, a contagem de testes passou para 103 e a "ativação das regras de complexidade de senha" saiu dos requisitos para comercialização e dos trabalhos futuros.
+
+## Integração com o `main` remoto (15/12/2026)
+
+O `main` do GitHub e o histórico local não tinham commit em comum, por causa da recuperação de histórico feita em 30/09/2026. O `main` remoto (31/08 a 02/09/2026) é anterior a todo o trabalho deste branch. O merge registrou os 4 commits remotos no histórico mantendo o código atual (estratégia `ours`). Cada um foi avaliado:
+
+| Commit remoto | Decisão |
+|---|---|
+| `2c9fbdf` dashboard com filtros compactos | Já reescrito nas rodadas R2–R4. |
+| `9686779` fluxo do operador | Não adotado: tolerância de 5 segundos na concorrência, erros de versão ignorados, operadores vendo casos de outros operadores e autoatribuição ao iniciar contrariam as regras atuais (versão obrigatória e atribuição centralizada). |
+| `2a0f371` remove rascunhos `.txt` | Não adotado: os rascunhos continuaram em uso depois. |
+| `7e11492` download em ZIP, histórico e confirmação de CRO | ZIP e confirmação **portados e adaptados**; o histórico já existia como ação própria. |
+
+### Funções portadas
+
+1. **Download em ZIP** (`GET /api/pedidos/{id}/download_zip/`, em `production.py`): reúne os anexos visíveis nas pastas `cliente/`, `equipe/` e `entregas/`.
+   - A versão original incluía todos os arquivos. A portada usa a mesma regra do download individual, extraída para a função `arquivo_visivel`: arquivos retirados ficam de fora, e o cliente só recebe arquivos da equipe que sejam entrega de um caso finalizado.
+   - O nome do ZIP usa só o número da OS, em vez do nome do paciente.
+   - O arquivo é montado em disco temporário, e não inteiro na memória.
+   - Responde 404 quando não há arquivo visível.
+   - Na tela, os arquivos do caso ganharam o botão **Baixar todos (ZIP)** quando há mais de um arquivo.
+2. **Confirmação de cadastro** (`POST /api/usuarios/{id}/alternar_confirmacao/`): só o gestor pode usar, e um gestor comum não altera um administrador geral. Na gestão de usuários, as linhas de dentista mostram **CRO confirmado/pendente** e o botão **Confirmar CRO / Revogar CRO**.
+
+### Verificação
+
+**110 testes aprovados**: os 103 anteriores e 7 novos em `test_portados.py`.
+
+- **ZIP:** pastas corretas para a equipe; o cliente só recebe a entrega depois de finalizado; outro cliente recebe 404; sem arquivo visível também retorna 404.
+- **Confirmação:** o gestor alterna; o dentista não confirma o próprio cadastro; o gestor não altera um administrador geral.
+
+Também aprovados: `check`, `makemigrations --check` (sem migrações novas), lint e build. Conferido na tela, com dados fictícios: o botão de ZIP baixa um arquivo válido com as pastas esperadas, e a confirmação de CRO alterna na lista de usuários, sem erros no console.

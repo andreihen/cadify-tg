@@ -58,7 +58,11 @@ As operações enviam a versão `updated_at`. Se outro usuário tiver alterado a
 
 A versão é obrigatória: uma alteração sem `updated_at`, ou com valor vazio, inválido ou sem fuso horário, também recebe HTTP 409. Isso impede que chamadas feitas diretamente à API, fora da interface, ignorem o controle. As verificações seguem sempre a ordem permissão → estado → versão, e as ações críticas rodam em transação com bloqueio da linha (`select_for_update`).
 
-### 5.5 Política de senhas
+### 5.5 Download dos arquivos em ZIP
+
+A ação `download_zip` entrega num único arquivo todos os anexos da OS que o usuário pode ver, separados nas pastas `cliente/`, `equipe/` e `entregas/`. Segue a mesma regra do download individual: arquivos retirados ficam de fora, e o cliente só recebe arquivos da equipe que sejam entrega de um caso finalizado. O nome do arquivo usa apenas o número da OS, sem dados do paciente.
+
+### 5.6 Política de senhas
 
 Senhas definidas pela API (criação de usuário, gestão de usuários e perfil) passam pelos validadores do Django: mínimo de 8 caracteres, não constar em listas de senhas comuns, não ser só numérica e não ser semelhante ao usuário, e-mail ou nome. Uma senha recusada retorna HTTP 400 no campo `password`, e a senha anterior é mantida.
 
@@ -122,7 +126,7 @@ Senhas definidas pela API (criação de usuário, gestão de usuários e perfil)
 | RF15 | Cancelar OS preservando auditoria | `cancelar_caso`; DELETE bloqueado | Implementado |
 | RF16 | Visualizar STL/PLY no navegador | Sem componente Three.js | Planejado |
 | RF17 | Enviar notificações externas | Sem integração de e-mail/WhatsApp | Planejado |
-| RF18 | Baixar todos os anexos em ZIP | Sem endpoint de compactação | Planejado |
+| RF18 | Baixar todos os anexos em ZIP | `download_zip` e botão "Baixar todos (ZIP)" nos arquivos do caso | Implementado |
 
 ## 9. Requisitos não funcionais
 
@@ -155,7 +159,7 @@ Principais entidades:
 - O preço do serviço é exibido no catálogo, mas o pedido não mantém um orçamento ou total financeiro consolidado.
 - Os dados clínicos são textos e JSON; uma evolução pode normalizar itens de pedido em entidades relacionais.
 - Não há redefinição de senha por e-mail, MFA, visualizador 3D ou assinatura de aprovação. A política de complexidade de senha está ativa desde a R5.
-- O campo `cadastro_confirmado` existe no modelo, mas o fluxo atual é cadastro interno pelo gestor; não há auto-cadastro público nem validação automática de CRO.
+- O cadastro é interno, feito pelo gestor; não há auto-cadastro público nem validação automática de CRO. O gestor confirma ou revoga manualmente o cadastro do dentista (`alternar_confirmacao`) depois de conferir o CRO.
 
 Essas limitações devem ser apresentadas como trabalhos futuros, e não como funções já entregues.
 

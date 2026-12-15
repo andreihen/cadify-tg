@@ -894,6 +894,16 @@ class UsuarioViewSet(viewsets.ModelViewSet):
                 
         super().perform_update(serializer)
 
+    @action(detail=True, methods=['post'])
+    def alternar_confirmacao(self, request, pk=None):
+        """Gestor confirma ou retira a confirmação do cadastro (por exemplo, após conferir o CRO do dentista)."""
+        self.check_gestor_permission()
+        usuario = self.get_object()
+        if usuario.is_superuser and not request.user.is_superuser:
+            return forbidden('Apenas um administrador geral pode alterar outro administrador geral.')
+        usuario.cadastro_confirmado = not usuario.cadastro_confirmado
+        usuario.save(update_fields=['cadastro_confirmado'])
+        return Response(self.get_serializer(usuario).data)
 
     def perform_destroy(self, instance):
         self.check_gestor_permission()

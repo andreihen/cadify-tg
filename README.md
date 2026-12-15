@@ -22,6 +22,8 @@ O Cadify é o protótipo desenvolvido para o Trabalho de Graduação em Análise
 - notificações com eventos por perfil, três opções por evento e leitura de todo o acervo autorizado;
 - perfil pessoal separado das configurações administrativas;
 - relatório financeiro mensal de pedidos finalizados, com valores preservados no pedido;
+- download de todos os arquivos visíveis do caso num único ZIP;
+- confirmação do cadastro do dentista (CRO) pelo gestor;
 - controle de concorrência com versão obrigatória (`updated_at`) em toda alteração de ordem de serviço;
 - política de complexidade de senha aplicada pela API.
 
@@ -53,7 +55,7 @@ O Cadify é o protótipo desenvolvido para o Trabalho de Graduação em Análise
 | Revisão 08/11 | [ux-revisao-2026-11-08](ux-revisao-2026-11-08/VALIDACAO.md) | Revisão de interface e responsividade |
 | R3 | [ux-r3](ux-r3/VALIDACAO.md) | Listas compactas, histórico, filtros, gestor produtor, arquivos separados e avisos por evento; 82 testes |
 | R4 | [ux-r4](ux-r4/VALIDACAO.md) | Fila, resposta obrigatória do cliente, urgência só como prioridade; 90 testes |
-| R5 | [ux-r5](ux-r5/VALIDACAO.md) | Versão obrigatória nas alterações e política de senhas; 103 testes |
+| R5 | [ux-r5](ux-r5/VALIDACAO.md) | Versão obrigatória nas alterações, política de senhas, download em ZIP e confirmação de CRO; 110 testes |
 
 O fluxo funcional e a rastreabilidade entre documentação e código estão em [DOCUMENTACAO_TG.md](DOCUMENTACAO_TG.md). O resultado da revisão técnica está em [VALIDACAO_PROTOTIPO.md](VALIDACAO_PROTOTIPO.md).
 
@@ -63,7 +65,7 @@ A evolução R3 está em [PLANO_EVOLUCAO_CADIFY_R3.md](PLANO_EVOLUCAO_CADIFY_R3.
 
 A revisão seguinte está em [ux-r4/VALIDACAO.md](ux-r4/VALIDACAO.md): 90 testes aprovados. Retrabalho ao cliente sai da produção e exige resposta explícita para voltar; urgência passa a definir somente prioridade; idade é obrigatória nos novos pedidos; datas de produção e classificação de implantes foram acrescentadas. O registro R4 substitui as regras conflitantes dos incrementos anteriores. Conferência visual da tela em execução ainda pendente.
 
-A rodada R5 está em [ux-r5/VALIDACAO.md](ux-r5/VALIDACAO.md): 103 testes aprovados. A versão `updated_at` passou a ser obrigatória em toda alteração de ordem de serviço, e os validadores de senha do Django foram ativados e aplicados pela API.
+A rodada R5 está em [ux-r5/VALIDACAO.md](ux-r5/VALIDACAO.md): 110 testes aprovados. A versão `updated_at` passou a ser obrigatória em toda alteração de ordem de serviço, e os validadores de senha do Django foram ativados e aplicados pela API. A rodada também integrou o histórico do `main` remoto e portou dele o download dos arquivos em ZIP e a confirmação de cadastro (CRO) pelo gestor.
 
 ## Tecnologias
 
@@ -121,7 +123,7 @@ npm run lint
 npm run build
 ```
 
-Resultado em 14/12/2026: 103 testes aprovados, `check` sem problemas, lint sem avisos e build concluído.
+Resultado em 15/12/2026: 110 testes aprovados, `check` sem problemas, lint sem avisos e build concluído.
 
 Senhas cadastradas pela interface precisam atender à política de senhas. As contas criadas por `src/create_test_users.py` e `src/populate_data.py` são geradas diretamente no banco e servem apenas para testes locais.
 

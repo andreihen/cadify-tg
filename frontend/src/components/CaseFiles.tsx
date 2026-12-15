@@ -1,4 +1,4 @@
-import { downloadCaseFile } from '../services/caseFiles';
+import { downloadAllCaseFiles, downloadCaseFile } from '../services/caseFiles';
 import { useState } from 'react';
 import { Download, File, Trash2, Upload } from 'lucide-react';
 import api from '../services/api';
@@ -101,6 +101,25 @@ export default function CaseFiles({
         <p role="status" className="muted">
           {progress}
         </p>
+      )}
+      {files.filter((f) => !f.retirado_em).length > 1 && (
+        <div>
+          <button
+            className="btn btn-secondary"
+            disabled={busy}
+            title="Baixar num único arquivo ZIP todos os arquivos disponíveis"
+            onClick={async () => {
+              setError('');
+              try {
+                await downloadAllCaseFiles(id);
+              } catch (e) {
+                setError(apiError(e, 'Não foi possível baixar os arquivos.'));
+              }
+            }}
+          >
+            <Download size={16} /> Baixar todos (ZIP)
+          </button>
+        </div>
       )}
       {['CLIENTE', 'EQUIPE'].map((origin) => (
         <section className="file-group" key={origin}>
