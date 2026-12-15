@@ -1,6 +1,11 @@
 import axios from 'axios';
 
-const API_URL = 'http://127.0.0.1:8000';
+const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+
+const resolveMediaUrl = (value: string) => {
+  if (/^https?:\/\//i.test(value)) return value;
+  return `${API_URL}${value.startsWith('/') ? '' : '/'}${value}`;
+};
 
 const api = axios.create({
   baseURL: `${API_URL}/api`,
@@ -42,7 +47,7 @@ api.interceptors.response.use(
             return api(originalRequest);
           }
         }
-      } catch (refreshError) {
+      } catch {
         // Clear auth and force reload to login view if refresh fails
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
@@ -54,5 +59,5 @@ api.interceptors.response.use(
   }
 );
 
-export { API_URL };
+export { API_URL, resolveMediaUrl };
 export default api;

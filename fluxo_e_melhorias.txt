@@ -1,0 +1,53 @@
+CADIFY — FLUXO FUNCIONAL E PLANO DE MELHORIAS
+
+Este arquivo é um resumo. A especificação completa está em DOCUMENTACAO_TG.md e o relatório de testes está em VALIDACAO_PROTOTIPO.md.
+
+1. FLUXO IMPLEMENTADO
+
+DENTISTA cria a OS
+  -> PENDENTE
+
+GESTOR atribui um OPERADOR
+  -> permanece PENDENTE
+
+OPERADOR atribuído inicia a produção
+  -> INICIADO
+
+OPERADOR entrega o arquivo CAD
+  -> EM_APROVACAO
+
+DENTISTA responsável:
+  a) aprova -> FINALIZADO; ou
+  b) informa o motivo do ajuste -> RETRABALHO_OPERADOR.
+
+Durante a preparação, OPERADOR ou GESTOR pode solicitar novo escaneamento:
+  -> RETRABALHO_CLIENTE.
+O DENTISTA corrige o pedido e o caso retorna a PENDENTE.
+
+DENTISTA responsável ou GESTOR pode cancelar casos não terminais:
+  -> CANCELADO.
+
+2. REGRAS ESSENCIAIS
+
+- Operador visualiza somente casos atribuídos.
+- Gestor distribui os casos.
+- A API valida papel, vínculo e estado em cada transição.
+- Pedido finalizado ou cancelado não é reaberto pelo fluxo atual.
+- Pedido não é excluído fisicamente.
+- Histórico registra criação, transições e movimentação de anexos.
+- Prazo considera expediente, fins de semana, exceções e urgência.
+- Odontograma usa dentes permanentes na notação FDI.
+
+3. MELHORIAS FUTURAS, NÃO IMPLEMENTADAS
+
+- visualização 3D STL/PLY no navegador;
+- notificações por e-mail ou WhatsApp;
+- download de todos os anexos em ZIP;
+- indicadores avançados de SLA e capacidade;
+- PostgreSQL, armazenamento privado, backup e observabilidade;
+- antivírus/inspeção de conteúdo;
+- recuperação de senha e MFA;
+- normalização dos itens do pedido e orçamento total;
+- políticas e controles formais de LGPD.
+
+Não devem ser descritos como entregues: auto-cadastro público, validação automática de CRO, Kanban com arrastar e soltar, visualizador 3D, notificações externas e integração financeira.

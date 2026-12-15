@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Activity, Lock, User, AlertCircle } from 'lucide-react';
+import { Lock, User, AlertCircle } from 'lucide-react';
+import Brand from '../components/Brand';
 
 const Login: React.FC = () => {
   const { login } = useAuth();
@@ -19,7 +20,7 @@ const Login: React.FC = () => {
 
     try {
       await login(username, password);
-      navigate('/dashboard');
+      navigate('/inicio');
     } catch (err: any) {
       console.error(err);
       setError(
@@ -32,71 +33,24 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        minHeight: '100vh',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'radial-gradient(circle at top, #141b2d 0%, #0b0d13 100%)',
-        padding: '20px',
-      }}
-    >
-      <div
-        className="glass-card animate-fade-in"
-        style={{
-          width: '100%',
-          maxWidth: '420px',
-          padding: '40px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '24px',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
-          <div
-            style={{
-              width: '60px',
-              height: '60px',
-              borderRadius: '50%',
-              background: 'var(--primary-gradient)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 8px 24px rgba(0, 242, 254, 0.25)',
-            }}
-          >
-            <Activity size={32} color="var(--text-inverse)" />
-          </div>
-          <h1
-            style={{
-              fontSize: '1.8rem',
-              fontWeight: 700,
-              background: 'var(--primary-gradient)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              margin: '8px 0 0',
-            }}
-          >
-            Cadify
-          </h1>
-          <p
-            style={{
-              color: 'var(--text-muted)',
-              fontSize: '0.9rem',
-              textAlign: 'center',
-            }}
-          >
-            Gestão Integrada de Próteses Dentárias
-          </p>
+    <div className="login-page">
+      <div className="login-intro animate-fade-in">
+        <Brand />
+        <div className="login-intro-copy">
+          <span className="eyebrow">Plataforma laboratorial</span>
+          <h1>Do pedido clínico à entrega, sem ruído.</h1>
+          <p>Acompanhe casos, prazos e aprovações em um fluxo único entre clínica e laboratório.</p>
         </div>
+        <span className="login-signature">Precisão em cada etapa.</span>
+      </div>
+
+      <div className="login-panel animate-fade-in">
+        <div className="login-card">
+          <div className="login-heading">
+            <span className="eyebrow">Área restrita</span>
+            <h2>Entre na sua conta</h2>
+            <p>Use suas credenciais para acessar seus casos.</p>
+          </div>
 
         {error && (
           <div
@@ -117,14 +71,7 @@ const Login: React.FC = () => {
           </div>
         )}
 
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '20px',
-          }}
-        >
+        <form onSubmit={handleSubmit} className="login-form">
           <div className="form-group">
             <label className="form-label">Usuário</label>
             <div style={{ position: 'relative' }}>
@@ -143,7 +90,7 @@ const Login: React.FC = () => {
                 required
                 className="form-control"
                 style={{ paddingLeft: '44px' }}
-                placeholder="Ex: dentista ou admin"
+                placeholder="Seu usuário"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
@@ -183,12 +130,13 @@ const Login: React.FC = () => {
               width: '100%',
               padding: '14px',
               fontSize: '1rem',
-              marginTop: '8px',
+              marginTop: '4px',
             }}
           >
-            {loading ? 'Carregando...' : 'Entrar no Sistema'}
+            {loading ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
+        </div>
       </div>
     </div>
   );

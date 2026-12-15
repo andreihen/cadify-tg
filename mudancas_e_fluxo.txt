@@ -1,0 +1,47 @@
+CADIFY — MUDANÇAS E VALIDAÇÃO DO PROTÓTIPO
+
+1. ARQUITETURA ATUAL
+
+- Backend: Python 3.12, Django 6, Django REST Framework e JWT.
+- Frontend: React 19, TypeScript, Vite e Axios.
+- Protótipo: SQLite e arquivos locais.
+- Interface ativa: SPA React. Os templates Django são legado.
+
+2. NOMENCLATURA OFICIAL
+
+Perfis: ADMIN, GESTOR, OPERADOR e DENTISTA.
+Estados: PENDENTE, INICIADO, RETRABALHO_OPERADOR, RETRABALHO_CLIENTE, EM_APROVACAO, FINALIZADO e CANCELADO.
+
+3. CORREÇÕES DA REVISÃO
+
+- autorização e transições validadas no backend;
+- atribuição obrigatória antes da produção;
+- exclusão de pedido bloqueada e usuário inativado logicamente;
+- validação de arquivos, CRO, odontograma e componentes;
+- cálculo de prazo no fuso America/Sao_Paulo;
+- correção do primeiro carregamento dos horários de expediente;
+- concorrência otimista sem perda de precisão;
+- endpoint de perfil autenticado;
+- URL da API e opções de segurança configuráveis por ambiente;
+- documentação reconciliada com o código atual;
+- suíte ampliada para 14 testes.
+
+4. EXECUÇÃO
+
+Backend:
+  .\venv\Scripts\python.exe src\manage.py migrate
+  .\venv\Scripts\python.exe src\manage.py runserver
+
+Frontend:
+  cd frontend
+  npm install
+  npm run dev
+
+Validação:
+  .\venv\Scripts\python.exe src\manage.py check
+  .\venv\Scripts\python.exe src\manage.py test pedidos
+  cd frontend
+  npm run lint
+  npm run build
+
+Consulte DOCUMENTACAO_TG.md para incorporar os fluxos, regras e requisitos ao texto acadêmico.

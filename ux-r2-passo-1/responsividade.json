@@ -1,0 +1,26 @@
+[
+  {
+    "width": 1920,
+    "height": 1080,
+    "actualWidth": 1920,
+    "clientWidth": 1920,
+    "markerOverflow": false,
+    "pageWidth": 1920
+  },
+  {
+    "width": 1366,
+    "height": 768,
+    "actualWidth": 1366,
+    "clientWidth": 1366,
+    "markerOverflow": false,
+    "pageWidth": 1366
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "actualWidth": 390,
+    "clientWidth": 390,
+    "markerOverflow": false,
+    "pageWidth": 390
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "pedidos_pedido": {
+    "registros_originais_preservados": 28,
+    "total_atual": 28
+  },
+  "pedidos_anexo": {
+    "registros_originais_preservados": 25,
+    "total_atual": 33
+  },
+  "pedidos_preferenciasnotificacao": {
+    "registros_originais_preservados": 3,
+    "total_atual": 3
+  },
+  "pedidos_itempedido": {
+    "registros_originais_preservados": 2,
+    "total_atual": 2
+  },
+  "integridade": "ok"
+}

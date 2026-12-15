@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
+import LaboratorySettings from '../components/LaboratorySettings';
 import { useAuth } from '../context/AuthContext';
-import { Settings, Save, AlertCircle, CheckCircle, Calendar, ChevronLeft, ChevronRight, Trash2, Download, RefreshCw, Pencil, Check, X, ChevronDown, ChevronUp, User, Lock } from 'lucide-react';
+import { Settings, AlertCircle, CheckCircle, Calendar, ChevronLeft, ChevronRight, Trash2, Download, RefreshCw, Pencil, Check, X, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface DiaExcecao {
   id: number;
@@ -11,31 +12,12 @@ interface DiaExcecao {
 }
 
 const Configuracoes: React.FC = () => {
-  const { user, updateUser } = useAuth();
+  const { user } = useAuth();
   const isAdmin = user?.role === 'GESTOR' || user?.role === 'ADMIN' || !!user?.is_superuser;
   
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  // Profile State
-  const [perfilFirstName, setPerfilFirstName] = useState('');
-  const [perfilEmail, setPerfilEmail] = useState('');
-  const [perfilTelefone, setPerfilTelefone] = useState('');
-  const [perfilCro, setPerfilCro] = useState('');
-  const [perfilPassword, setPerfilPassword] = useState('');
-  const [perfilConfirmPassword, setPerfilConfirmPassword] = useState('');
-  const [profileSaveLoading, setProfileSaveLoading] = useState(false);
-
-  useEffect(() => {
-    if (user) {
-      setPerfilFirstName(user.first_name || '');
-      setPerfilEmail(user.email || '');
-      setPerfilTelefone(user.telefone || '');
-      setPerfilCro(user.cro || '');
-    }
-  }, [user]);
-
 
   // Calendar State
   const [exceptions, setExceptions] = useState<DiaExcecao[]>([]);
@@ -71,50 +53,6 @@ const Configuracoes: React.FC = () => {
   useEffect(() => {
     initData();
   }, []);
-
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSuccess(null);
-
-    if (perfilPassword && perfilPassword !== perfilConfirmPassword) {
-      setError('As senhas não coincidem.');
-      return;
-    }
-
-    setProfileSaveLoading(true);
-
-    try {
-      const payload: any = {
-        first_name: perfilFirstName,
-        email: perfilEmail,
-        telefone: perfilTelefone,
-      };
-
-      if (user?.role === 'DENTISTA') {
-        payload.cro = perfilCro;
-      }
-
-      if (perfilPassword) {
-        payload.password = perfilPassword;
-      }
-
-      const response = await api.patch(`/usuarios/${user?.id}/`, payload);
-      
-      updateUser(response.data);
-      
-      setSuccess('Perfil atualizado com sucesso!');
-      setPerfilPassword('');
-      setPerfilConfirmPassword('');
-      setTimeout(() => setSuccess(null), 3000);
-    } catch (err: any) {
-      console.error(err);
-      setError(err.response?.data?.error || 'Erro ao atualizar perfil.');
-      setTimeout(() => setError(null), 4000);
-    } finally {
-      setProfileSaveLoading(false);
-    }
-  };
 
   // Helper to format local date YYYY-MM-DD
   const formatDateLocal = (date: Date) => {
@@ -272,9 +210,12 @@ const Configuracoes: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
         <h1 style={{ fontSize: '1.8rem', margin: 0, fontWeight: 600, display: 'flex', alignItems: 'center', gap: '10px' }}>
           <Settings size={28} color="var(--primary-cyan)" />
-          Configurações do Sistema
+          Configurações do laboratório
         </h1>
       </div>
+
+      <p className="muted">Expediente, prazos e exceções do calendário de produção.</p>
+      <LaboratorySettings />
 
       {error && (
         <div style={{
@@ -302,111 +243,6 @@ const Configuracoes: React.FC = () => {
         </div>
       ) : (
         <>
-          {/* Card 1: Meu Perfil */}
-          <form onSubmit={handleSaveProfile} className="glass-card" style={{ padding: '25px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div>
-              <h2 style={{ fontSize: '1.25rem', color: 'var(--primary-cyan)', display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 8px 0', fontWeight: 500 }}>
-                <User size={20} />
-                Informações do Perfil
-              </h2>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-                Atualize seus dados pessoais e de acesso.
-              </p>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-              <div className="form-group">
-                <label className="form-label">Nome Completo</label>
-                <input
-                  type="text"
-                  required
-                  className="form-control"
-                  value={perfilFirstName}
-                  onChange={(e) => setPerfilFirstName(e.target.value)}
-                  style={{ height: '42px' }}
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">E-mail</label>
-                <input
-                  type="email"
-                  required
-                  className="form-control"
-                  value={perfilEmail}
-                  onChange={(e) => setPerfilEmail(e.target.value)}
-                  style={{ height: '42px' }}
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Telefone</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="(00) 00000-0000"
-                  value={perfilTelefone}
-                  onChange={(e) => setPerfilTelefone(e.target.value)}
-                  style={{ height: '42px' }}
-                />
-              </div>
-
-              {user?.role === 'DENTISTA' && (
-                <div className="form-group">
-                  <label className="form-label">Registro CRO</label>
-                  <input
-                    type="text"
-                    required
-                    className="form-control"
-                    value={perfilCro}
-                    onChange={(e) => setPerfilCro(e.target.value)}
-                    style={{ height: '42px' }}
-                  />
-                </div>
-              )}
-            </div>
-
-            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '20px', marginTop: '10px' }}>
-              <h3 style={{ fontSize: '1.05rem', color: 'var(--primary-cyan)', display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 15px 0', fontWeight: 500 }}>
-                <Lock size={18} />
-                Alterar Senha (Opcional)
-              </h3>
-              
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-                <div className="form-group">
-                  <label className="form-label">Nova Senha</label>
-                  <input
-                    type="password"
-                    className="form-control"
-                    placeholder="Deixe em branco para manter"
-                    value={perfilPassword}
-                    onChange={(e) => setPerfilPassword(e.target.value)}
-                    style={{ height: '42px' }}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Confirmar Nova Senha</label>
-                  <input
-                    type="password"
-                    className="form-control"
-                    placeholder="Confirme a nova senha"
-                    value={perfilConfirmPassword}
-                    onChange={(e) => setPerfilConfirmPassword(e.target.value)}
-                    style={{ height: '42px' }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
-              <button type="submit" className="btn btn-primary" disabled={profileSaveLoading} style={{ minWidth: '180px' }}>
-                <Save size={18} />
-                <span>{profileSaveLoading ? 'Salvando...' : 'Salvar Alterações'}</span>
-              </button>
-            </div>
-          </form>
-
           {/* Card 2: Calendário */}
           <div className="glass-card" style={{ padding: '25px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '15px' }}>
@@ -459,7 +295,7 @@ const Configuracoes: React.FC = () => {
             {/* Grid Layout */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {/* Weekday Headers */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '8px', textAlign: 'center' }}>
+              <div className="settings-calendar-grid" style={{ textAlign: 'center' }}>
                 {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(day => (
                   <div key={day} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', paddingBottom: '5px' }}>
                     {day}
@@ -468,7 +304,7 @@ const Configuracoes: React.FC = () => {
               </div>
 
               {/* Days Cells */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '8px' }}>
+              <div className="settings-calendar-grid">
                 {daysGrid.map(({ day, isCurrentMonth, date }, idx) => {
                   const dateStr = formatDateLocal(date);
                   const exc = exceptions.find(e => e.data === dateStr);

@@ -1,0 +1,285 @@
+Project CADIFY {
+  database_type: 'PostgreSQL'
+  Note: '''
+  Modelo lógico do Cadify derivado do DER conceitual elaborado conforme a metodologia da disciplina de Banco de Dados da FATEC.
+  Restrições temporais e intertabelas que não são expressas integralmente em DBML devem ser validadas no banco e na camada de domínio.
+  '''
+}
+
+Enum situacao_cadastro {
+  ATIVO
+  INATIVO
+}
+
+Enum tipo_documento {
+  CPF
+  CNPJ
+}
+
+Enum estado_ordem {
+  PENDENTE
+  EM_PRODUCAO
+  AGUARDANDO_CLIENTE
+  AGUARDANDO_REVISAO
+  FINALIZADA
+  CANCELADA
+}
+
+Enum forma_abrangencia {
+  ELEMENTO
+  REGIAO
+}
+
+Enum unidade_cobranca {
+  POR_ELEMENTO
+  POR_REGIAO
+}
+
+Enum finalidade_arquivo {
+  ENTRADA
+  RESULTADO
+}
+
+Enum forma_pagamento {
+  PIX
+  BOLETO
+  CARTAO
+}
+
+Enum dia_semana {
+  SEGUNDA
+  TERCA
+  QUARTA
+  QUINTA
+  SEXTA
+  SABADO
+  DOMINGO
+}
+
+Enum regiao_servico {
+  SUPERIOR
+  INFERIOR
+  TOTAL
+}
+
+Table empresa {
+  id_empresa bigint [pk, increment]
+  nome varchar(160) [not null]
+  documento varchar(20) [not null, unique]
+  email varchar(255) [not null]
+  situacao situacao_cadastro [not null, default: 'ATIVO']
+
+  Note: 'Tenant do SaaS. Deve possuir ao menos um Gestor ativo.'
+}
+
+Table cliente {
+  id_cliente bigint [pk, increment]
+  empresa_id bigint [not null, ref: > empresa.id_empresa]
+  nome varchar(160) [not null]
+  tipo_documento tipo_documento [not null]
+  documento varchar(20) [not null, unique]
+  email_contato varchar(255) [not null]
+  situacao situacao_cadastro [not null, default: 'ATIVO']
+
+  Note: 'Cliente comercial da empresa prestadora. Um Cliente fica vinculado a uma única Empresa.'
+}
+
+Table usuario {
+  id_usuario bigint [pk, increment]
+  nome varchar(160) [not null]
+  email varchar(255) [not null, unique]
+  situacao situacao_cadastro [not null, default: 'ATIVO']
+
+  Note: 'Supertipo. A especialização é total e exclusiva: Solicitante OU Profissional Técnico.'
+}
+
+Table solicitante {
+  id_usuario bigint [pk, ref: > usuario.id_usuario]
+  cliente_id bigint [not null, ref: > cliente.id_cliente]
+
+  Note: 'Subtipo de Usuario. Representa quem solicita serviços em nome do Cliente.'
+}
+
+Table profissional_tecnico {
+  id_usuario bigint [pk, ref: > usuario.id_usuario]
+  empresa_id bigint [not null, ref: > empresa.id_empresa]
+
+  Note: 'Subtipo de Usuario. A especialização seguinte é total e exclusiva: Cadista OU Gestor.'
+}
+
+Table cadista {
+  id_usuario bigint [pk, ref: > profissional_tecnico.id_usuario]
+}
+
+Table gestor {
+  id_usuario bigint [pk, ref: > profissional_tecnico.id_usuario]
+}
+
+Table calendario_trabalho {
+  id_calendario bigint [pk, increment]
+  empresa_id bigint [not null, unique, ref: > empresa.id_empresa]
+  usa_feriados_nacionais boolean [not null, default: true]
+
+  Note: 'Existe um calendário produtivo por Empresa.'
+}
+
+Table calendario_dia_semana {
+  calendario_id bigint [not null, ref: > calendario_trabalho.id_calendario]
+  dia dia_semana [not null]
+
+  indexes {
+    (calendario_id, dia) [pk]
+  }
+}
+
+Table excecao_calendario {
+  id_excecao bigint [pk, increment]
+  calendario_id bigint [not null, ref: > calendario_trabalho.id_calendario]
+  data date [not null]
+  havera_servico boolean [not null]
+
+  indexes {
+    (calendario_id, data) [unique]
+  }
+}
+
+Table tipo_servico {
+  id_tipo_servico bigint [pk, increment]
+  empresa_id bigint [not null, ref: > empresa.id_empresa]
+  nome varchar(160) [not null]
+  descricao text
+  prazo_padrao_dias int [not null]
+  valor_atual decimal(12,2) [not null]
+  forma_abrangencia forma_abrangencia [not null]
+  unidade_cobranca unidade_cobranca [not null]
+  situacao situacao_cadastro [not null, default: 'ATIVO']
+
+  Note: 'Alterações que mudem a natureza ou unidade de cobrança devem inativar o tipo antigo e criar um novo.'
+}
+
+Table fatura {
+  id_fatura bigint [pk, increment]
+  cliente_id bigint [not null, ref: > cliente.id_cliente]
+  periodo_inicio date [not null]
+  periodo_fim date [not null]
+  gerada_em timestamp [not null]
+
+  indexes {
+    (cliente_id, periodo_inicio, periodo_fim) [unique]
+  }
+
+  Note: 'Status e valor total são derivados. Somente OS finalizadas e ainda não faturadas entram no fechamento.'
+}
+
+Table pagamento {
+  id_pagamento bigint [pk, increment]
+  fatura_id bigint [not null, unique, ref: > fatura.id_fatura]
+  pago_em timestamp [not null]
+  forma_pagamento forma_pagamento [not null]
+
+  Note: 'Pagamento único por Fatura; não há pagamento parcial no escopo atual.'
+}
+
+Table ordem_servico {
+  numero_os bigint [pk, increment, note: 'Numeração global, sequencial e visível ao usuário']
+  cliente_id bigint [not null, ref: > cliente.id_cliente]
+  solicitante_criador_id bigint [not null, ref: > solicitante.id_usuario]
+  fatura_id bigint [ref: > fatura.id_fatura]
+  estado_atual estado_ordem [not null, default: 'PENDENTE']
+  urgente boolean [not null, default: false]
+  observacao text
+  data_criacao timestamp [not null]
+  prazo_previsto date [not null]
+
+  Note: 'A Empresa da OS é derivada pelo Cliente. Urgência altera apenas a prioridade da fila, não o prazo.'
+}
+
+Table servico {
+  id_servico bigint [pk, increment]
+  numero_os bigint [not null, ref: > ordem_servico.numero_os]
+  tipo_servico_id bigint [not null, ref: > tipo_servico.id_tipo_servico]
+  valor_unitario_aplicado decimal(12,2) [not null]
+  observacao text
+
+  Note: 'Quantidade e valor total são derivados. O serviço usa elementos OU regiões conforme o Tipo de Serviço.'
+}
+
+Table servico_elemento {
+  servico_id bigint [not null, ref: > servico.id_servico]
+  elemento varchar(4) [not null]
+
+  indexes {
+    (servico_id, elemento) [pk]
+  }
+}
+
+Table servico_regiao {
+  servico_id bigint [not null, ref: > servico.id_servico]
+  regiao regiao_servico [not null]
+
+  indexes {
+    (servico_id, regiao) [pk]
+  }
+
+  Note: 'TOTAL é mutuamente exclusivo com SUPERIOR/INFERIOR para o mesmo Serviço.'
+}
+
+Table retrabalho {
+  id_retrabalho bigint [pk, increment]
+  numero_os bigint [not null, ref: > ordem_servico.numero_os]
+  solicitante_id bigint [not null, ref: > solicitante.id_usuario]
+  motivo text [not null]
+  solicitado_em timestamp [not null]
+
+  Note: 'Retrabalho é gratuito e não recalcula o prazo da OS.'
+}
+
+Table atribuicao {
+  id_atribuicao bigint [pk, increment]
+  numero_os bigint [not null, ref: > ordem_servico.numero_os]
+  profissional_id bigint [not null, ref: > profissional_tecnico.id_usuario]
+  gestor_autor_id bigint [ref: > gestor.id_usuario]
+  retrabalho_id bigint [unique, ref: > retrabalho.id_retrabalho]
+  atribuida_em timestamp [not null]
+  encerrada_em timestamp
+
+  Note: 'Entidade associativa histórica entre OS e Profissional Técnico. Deve existir no máximo uma atribuição vigente por OS. gestor_autor_id é nulo na autoatribuição.'
+}
+
+Table pendencia {
+  id_pendencia bigint [pk, increment]
+  numero_os bigint [not null, ref: > ordem_servico.numero_os]
+  profissional_registrou_id bigint [not null, ref: > profissional_tecnico.id_usuario]
+  solicitante_cumpriu_id bigint [ref: > solicitante.id_usuario]
+  descricao text [not null]
+  aberta_em timestamp [not null]
+  resposta text
+  cumprida_em timestamp
+
+  Note: 'Somente uma pendência pode ficar ativa por OS. Ao ser cumprida, a OS retorna para PENDENTE e para a fila geral.'
+}
+
+Table arquivo {
+  id_arquivo bigint [pk, increment]
+  numero_os bigint [not null, ref: > ordem_servico.numero_os]
+  usuario_envio_id bigint [not null, ref: > usuario.id_usuario]
+  pendencia_id bigint [ref: > pendencia.id_pendencia]
+  retrabalho_id bigint [ref: > retrabalho.id_retrabalho]
+  nome_original varchar(255) [not null]
+  formato varchar(20) [not null]
+  finalidade finalidade_arquivo [not null]
+  enviado_em timestamp [not null]
+
+  Note: 'Arquivo é preservado historicamente. pendencia_id e retrabalho_id são opcionais e mutuamente exclusivos.'
+}
+
+Table historico_estado {
+  id_historico_estado bigint [pk, increment]
+  numero_os bigint [not null, ref: > ordem_servico.numero_os]
+  usuario_responsavel_id bigint [ref: > usuario.id_usuario]
+  estado_anterior estado_ordem
+  estado_novo estado_ordem [not null]
+  alterado_em timestamp [not null]
+
+  Note: 'A primeira ocorrência possui estado_anterior nulo. usuario_responsavel_id pode ser nulo para transições automáticas.'
+}

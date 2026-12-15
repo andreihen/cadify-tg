@@ -1,0 +1,137 @@
+[
+  {
+    "screen": "solicitacao",
+    "width": 1920,
+    "height": 1080,
+    "clientWidth": 1920,
+    "hasSteps": false,
+    "mainWidth": 1688,
+    "pageWidth": 1920
+  },
+  {
+    "screen": "solicitacao",
+    "width": 1366,
+    "height": 768,
+    "clientWidth": 1366,
+    "hasSteps": false,
+    "mainWidth": 1134,
+    "pageWidth": 1366
+  },
+  {
+    "screen": "solicitacao",
+    "width": 390,
+    "height": 844,
+    "clientWidth": 390,
+    "hasSteps": false,
+    "mainWidth": 390,
+    "pageWidth": 390
+  },
+  {
+    "screen": "gestor-fila",
+    "width": 1920,
+    "height": 1080,
+    "clientWidth": 1920,
+    "pageWidth": 1920
+  },
+  {
+    "screen": "gestor-fila",
+    "width": 1366,
+    "height": 768,
+    "clientWidth": 1366,
+    "pageWidth": 1366
+  },
+  {
+    "screen": "gestor-fila",
+    "width": 390,
+    "height": 844,
+    "clientWidth": 390,
+    "pageWidth": 390
+  },
+  {
+    "screen": "operador-fila",
+    "width": 1920,
+    "height": 1080,
+    "clientWidth": 1920,
+    "pageWidth": 1920
+  },
+  {
+    "screen": "operador-fila",
+    "width": 1366,
+    "height": 768,
+    "clientWidth": 1366,
+    "pageWidth": 1366
+  },
+  {
+    "screen": "operador-fila",
+    "width": 390,
+    "height": 844,
+    "clientWidth": 390,
+    "pageWidth": 390
+  },
+  {
+    "screen": "dentista-inicio",
+    "width": 1920,
+    "height": 1080,
+    "clientWidth": 1920,
+    "pageWidth": 1920
+  },
+  {
+    "screen": "dentista-inicio",
+    "width": 1366,
+    "height": 768,
+    "clientWidth": 1366,
+    "pageWidth": 1366
+  },
+  {
+    "screen": "dentista-inicio",
+    "width": 390,
+    "height": 844,
+    "clientWidth": 390,
+    "pageWidth": 390
+  },
+  {
+    "screen": "perfil",
+    "width": 1920,
+    "height": 1080,
+    "clientWidth": 1920,
+    "pageWidth": 1920
+  },
+  {
+    "screen": "perfil",
+    "width": 1366,
+    "height": 768,
+    "clientWidth": 1366,
+    "pageWidth": 1366
+  },
+  {
+    "screen": "perfil",
+    "width": 390,
+    "height": 844,
+    "clientWidth": 390,
+    "pageWidth": 390
+  },
+  {
+    "screen": "financeiro",
+    "width": 1920,
+    "height": 1080,
+    "actualWidth": 1920,
+    "clientWidth": 1920,
+    "pageWidth": 1920
+  },
+  {
+    "screen": "financeiro",
+    "width": 1366,
+    "height": 768,
+    "actualWidth": 1366,
+    "clientWidth": 1366,
+    "pageWidth": 1366
+  },
+  {
+    "screen": "financeiro",
+    "width": 390,
+    "height": 844,
+    "actualWidth": 390,
+    "clientWidth": 390,
+    "pageWidth": 390
+  }
+]
